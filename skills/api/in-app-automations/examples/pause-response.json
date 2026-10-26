@@ -1,0 +1,23 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/in-app-automations/composer:Ab3dEf6hIj9kLm2nOp5qRs/pause"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Data-Attribute": "in_app_automation",
+      "Link": "<https://go.airship.com/apps/<app_key>/composer/scene/Ab3dEf6hIj9kLm2nOp5qRs/>; rel=\"alternate\"; type=\"text/html\""
+    },
+    "body": {
+      "ok": true,
+      "operation_id": "6f1c2b3a-6a0e-4c43-9f8e-2b6d3c1a9e10",
+      "in_app_automation": {
+        "id": "composer:Ab3dEf6hIj9kLm2nOp5qRs",
+        "type": "scene",
+        "status": "stopped",
+        "end": "2026-10-16T14:02:11"
+      }
+    }
+  }
+}

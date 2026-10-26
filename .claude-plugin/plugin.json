@@ -12,6 +12,7 @@
     "./skills/api/email-lookup",
     "./skills/api/email-registration",
     "./skills/api/email-replace",
+    "./skills/api/in-app-automations",
     "./skills/api/list-pipelines",
     "./skills/api/named-users",
     "./skills/api/open-channel-registration",

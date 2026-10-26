@@ -4,7 +4,7 @@ Transforms API errors into actionable messages with suggested fixes.
 """
 
 import httpx
-from typing import Optional
+from typing import Dict, Optional
 
 
 def extract_error_message(api_error: dict) -> str:
@@ -134,6 +134,52 @@ def transform_api_error(exc: httpx.HTTPStatusError, payload: dict = None) -> dic
         base["suggestion"] = "See response_text for details or contact Airship support"
 
     return base
+
+
+def transform_public_api_error(
+    response: httpx.Response, suggestions: Dict[int, str]
+) -> dict:
+    """
+    Transform an error from an endpoint that follows the public API error
+    convention into an actionable error response.
+
+    Those endpoints answer every error with
+    ``{"ok": false, "operation_id", "error", "error_code", "details"?}``, where
+    ``error_code`` is the HTTP status followed by a two-digit code, e.g. 40910.
+
+    Args:
+        response: The error response
+        suggestions: Fix suggestions keyed by ``error_code``
+
+    Returns:
+        Dictionary with the API's error, error code, details and operation ID,
+        plus a suggestion when one is known for the code
+    """
+    result: dict = {
+        "status": "error",
+        "http_status": response.status_code,
+    }
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+
+    if not isinstance(body, dict):
+        result["message"] = f"Airship API error: {response.status_code}"
+        result["response_text"] = response.text
+        return result
+
+    error_code = body.get("error_code")
+    result["error_code"] = error_code
+    result["message"] = extract_error_message(body)
+    if "details" in body:
+        result["details"] = body["details"]
+    if "operation_id" in body:
+        # Airship support can find the request in logs by this ID.
+        result["operation_id"] = body["operation_id"]
+    if error_code in suggestions:
+        result["suggestion"] = suggestions[error_code]
+    return result
 
 
 def _extract_resource_from_url(url_path: str) -> Optional[str]:

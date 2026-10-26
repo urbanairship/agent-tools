@@ -108,6 +108,7 @@ Use `go.urbanairship.com` (US) or `go.airship.eu` (EU) as the base URL.
 | create-pipeline | `pln` |
 | list-pipelines | `pln` |
 | reports / app-activity-summary / push-performance-analysis | `rpt` |
+| in-app-automations | `iaa` (OAuth only) |
 
 Multiple scopes can be requested in one token: `scope=psh chn nu`
 

@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/in-app-automations/composer:Ab3dEf6hIj9kLm2nOp5qRs/resume",
+    "body": {
+      "end": null
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "operation_id": "c4a7e9d0-8f15-4b62-9e3a-7d1b2c6f0a84",
+      "in_app_automation": {
+        "id": "composer:Ab3dEf6hIj9kLm2nOp5qRs",
+        "type": "in_app_automation",
+        "status": "active",
+        "end": null
+      }
+    }
+  }
+}

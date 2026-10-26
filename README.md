@@ -6,7 +6,7 @@ Airship tools and skills for AI assistants.
 
 ## What's included
 
-- **MCP server** - push API, channel management, SDK migration, build verification, and all Airship skills exposed as prompts
+- **MCP server** - push API, channel management, in-app automation control, SDK migration, build verification, and all Airship skills exposed as prompts
 - **Skills** (`skills/`) - standalone skill files for any assistant that supports them (push, message center, RTDS, wallet, workflows, and more)
 
 ---
@@ -76,7 +76,7 @@ Add to your assistant's MCP config file:
 }
 ```
 
-Create OAuth client credentials in the Airship dashboard: next to your project name, select the dropdown menu, then **Settings**. Under **Project settings**, select **OAuth**. Enable **Allow Basic Auth** when creating credentials to generate a Client Secret. Enable the **Push**, **Channels**, **Named Users**, and **Reports** scopes at minimum. The Reports scope is required for the reports skills (push performance analysis, app activity summaries) and any direct calls to `/api/reports/*`.
+Create OAuth client credentials in the Airship dashboard: next to your project name, select the dropdown menu, then **Settings**. Under **Project settings**, select **OAuth**. Enable **Allow Basic Auth** when creating credentials to generate a Client Secret. Enable the **Push**, **Channels**, **Named Users**, and **Reports** scopes at minimum. The Reports scope is required for the reports skills (push performance analysis, app activity summaries) and any direct calls to `/api/reports/*`. Enable **In-App Automations** to pause, resume, and publish in-app automations and scenes. That scope must be enabled for your Airship account; if it isn't listed on the OAuth page, contact your Airship account manager.
 
 ### Config file locations by assistant
 
@@ -112,7 +112,7 @@ Skills are Markdown files that give your assistant guided workflows for specific
 
 ```
 skills/
-├── api/           push-notification, email-registration, sms-registration, tags, ...
+├── api/           push-notification, email-registration, in-app-automations, tags, ...
 ├── mobile/        push, message-center, migration, custom-views, sdk-reference
 ├── rtds/          rtds-connection
 ├── wallet/        update-wallet-pass

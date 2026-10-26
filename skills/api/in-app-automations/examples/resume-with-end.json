@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/in-app-automations/composer:Ab3dEf6hIj9kLm2nOp5qRs/resume",
+    "body": {
+      "end": "2026-12-31T23:59:59-08:00"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Data-Attribute": "in_app_automation",
+      "Link": "<https://go.airship.com/apps/<app_key>/composer/in-app-automation/Ab3dEf6hIj9kLm2nOp5qRs/>; rel=\"alternate\"; type=\"text/html\""
+    },
+    "body": {
+      "ok": true,
+      "operation_id": "0b8d1f52-3c27-4e7a-a1d4-55e2f0c9b7a3",
+      "in_app_automation": {
+        "id": "composer:Ab3dEf6hIj9kLm2nOp5qRs",
+        "type": "in_app_automation",
+        "status": "active",
+        "end": "2027-01-01T07:59:59"
+      }
+    }
+  }
+}

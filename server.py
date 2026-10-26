@@ -190,6 +190,8 @@ mcp = FastMCP(
     - "migrate", "upgrade SDK", "update SDK" → `start_migration()`
     - "send push", "notification" → `send_push_to_tag()` or `send_push_to_channel()`
     - "lookup channel", "find device" → `lookup_channel()`
+    - "pause/resume/start/publish an in-app automation or scene" →
+      `pause_in_app_automation()`, `resume_in_app_automation()`, `start_in_app_automation()`
     - "build", "verify" → `verify_build()`
     - unclear/generic request → `start()`
 
@@ -204,6 +206,13 @@ mcp = FastMCP(
     - `send_message_center_message` - Send inbox message with HTML
     - `lookup_channel` - Get channel info and opt-in status
     - `list_segments` / `create_segment` - Manage audience segments
+
+    ### In-App Automations
+    Pause, resume, and publish in-app automations and scenes, as the dashboard does.
+    Requires the In-App Automations OAuth scope. Confirm with the user before acting.
+    - `pause_in_app_automation` - Pause an active automation
+    - `resume_in_app_automation` - Resume a stopped automation, with an end time or null to run indefinitely
+    - `start_in_app_automation` - Publish a draft automation
 
     ### Build & Verification
     Build projects and verify Airship integration.
@@ -1323,6 +1332,66 @@ async def create_segment(name: str, criteria: Dict[str, Any]) -> Dict[str, Any]:
 async def delete_segment(segment_id: str) -> Dict[str, Any]:
     """Delete an audience segment."""
     return await api_tools.delete_segment(segment_id)
+
+
+# =============================================================================
+# In-App Automation Tools
+# =============================================================================
+
+@mcp.tool
+async def pause_in_app_automation(automation: str) -> Dict[str, Any]:
+    """
+    Pause an active in-app automation or scene, so it stops showing to users.
+
+    This changes a live automation: confirm with the user before calling.
+    Automations that are part of a journey are refused (error_code 40910);
+    those are managed from the journey map. Requires the In-App Automations
+    OAuth scope. See get_skill("in-app-automations") for the full workflow.
+
+    Args:
+        automation: The automation's 22-character key, `composer:<key>`, or its
+                    dashboard URL (…/composer/in-app-automation/<key>/ or
+                    …/composer/scene/<key>/)
+    """
+    return await api_tools.pause_in_app_automation(automation)
+
+
+@mcp.tool
+async def resume_in_app_automation(automation: str, end: Optional[str]) -> Dict[str, Any]:
+    """
+    Resume a stopped in-app automation or scene, making it live again.
+
+    This changes a live automation: confirm with the user before calling, and
+    ask when it should stop rather than assuming it should run indefinitely.
+    Automations that are part of a journey are refused (error_code 40910).
+    Requires the In-App Automations OAuth scope. See
+    get_skill("in-app-automations") for the full workflow.
+
+    Args:
+        automation: The automation's 22-character key, `composer:<key>`, or its
+                    dashboard URL
+        end: When it should stop, as a future ISO 8601 timestamp with the user's
+             UTC offset (e.g. "2026-12-31T23:59:59-08:00"), or null to run
+             indefinitely. The response gives it back in UTC.
+    """
+    return await api_tools.resume_in_app_automation(automation, end)
+
+
+@mcp.tool
+async def start_in_app_automation(automation: str) -> Dict[str, Any]:
+    """
+    Publish a draft in-app automation or scene, making it live for the first time.
+
+    This publishes to users: confirm with the user before calling. Automations
+    that are part of a journey are refused (error_code 40910). Requires the
+    In-App Automations OAuth scope. See get_skill("in-app-automations") for the
+    full workflow.
+
+    Args:
+        automation: The automation's 22-character key, `composer:<key>`, or its
+                    dashboard URL
+    """
+    return await api_tools.start_in_app_automation(automation)
 
 
 # =============================================================================

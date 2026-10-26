@@ -4,7 +4,7 @@
   "display_name": "Airship MCP",
   "version": "1.2.0",
   "description": "Airship SDK development server — push notifications, channel management, SDK migration, and build verification.",
-  "long_description": "Provides tools for sending push notifications, managing audience segments and channels, verifying iOS/Android builds, guiding SDK migrations, and accessing Airship skills as prompts.",
+  "long_description": "Provides tools for sending push notifications, managing audience segments and channels, pausing, resuming and publishing in-app automations and scenes, verifying iOS/Android builds, guiding SDK migrations, and accessing Airship skills as prompts.",
   "author": {
     "name": "Airship",
     "url": "https://airship.com"
@@ -81,6 +81,9 @@
     { "name": "get_segment_info", "description": "Get details for a specific segment" },
     { "name": "create_segment", "description": "Create a reusable audience segment" },
     { "name": "delete_segment", "description": "Delete an audience segment" },
+    { "name": "pause_in_app_automation", "description": "Pause an active in-app automation or scene" },
+    { "name": "resume_in_app_automation", "description": "Resume a stopped in-app automation or scene" },
+    { "name": "start_in_app_automation", "description": "Publish a draft in-app automation or scene" },
     { "name": "check_build_tools", "description": "Check available iOS/Android build tools" },
     { "name": "verify_build", "description": "Build and verify an iOS or Android project" },
     { "name": "start_migration", "description": "Start an interactive SDK migration wizard" },

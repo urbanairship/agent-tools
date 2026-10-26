@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/in-app-automations/composer:Ab3dEf6hIj9kLm2nOp5qRs/start"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "operation_id": "9e2f6a1b-4d38-4c7e-b5a0-3f8c1d2e7b69",
+      "in_app_automation": {
+        "id": "composer:Ab3dEf6hIj9kLm2nOp5qRs",
+        "type": "scene",
+        "status": "pending",
+        "end": null
+      }
+    }
+  }
+}
