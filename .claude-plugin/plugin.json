@@ -14,6 +14,7 @@
     "./skills/api/email-replace",
     "./skills/api/in-app-automations",
     "./skills/api/list-pipelines",
+    "./skills/api/messages",
     "./skills/api/named-users",
     "./skills/api/open-channel-registration",
     "./skills/api/push-notification",

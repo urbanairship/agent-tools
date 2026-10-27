@@ -31,6 +31,8 @@ Call cleanup() on shutdown to close the client and cancel the refresh task.
 #   POST   /api/in-app-automations/{ref}/pause  -> pause_in_app_automation
 #   POST   /api/in-app-automations/{ref}/resume -> resume_in_app_automation
 #   POST   /api/in-app-automations/{ref}/start  -> start_in_app_automation
+#   /api/messages/composer/...           -> generated from the OpenAPI schema
+#                                           (tools/openapi.py)
 #
 # NOT YET IMPLEMENTED (candidates for future phases):
 #   POST   /api/schedules                     -> scheduled push

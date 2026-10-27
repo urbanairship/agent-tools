@@ -1,0 +1,3782 @@
+openapi: 3.1.0
+info:
+  title: Airship API
+  version: '3'
+  description: Draft messages and control in-app automations in an Airship app. Authenticate
+    with an OAuth access token issued for the app, with the scopes each operation
+    lists.
+paths:
+  /api/in-app-automations/{ref}/pause:
+    post:
+      operationId: pause_in_app_automation
+      description: Stops an active in-app automation or scene, as the dashboard's
+        Pause does.
+      summary: Pause an in-app automation
+      parameters:
+      - in: path
+        name: ref
+        schema:
+          type: string
+        description: The automation's `id`, e.g. `composer:<key>`.
+        required: true
+      tags:
+      - in-app-automations
+      security:
+      - appToken:
+        - iaa:+w
+      responses:
+        '200':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/AutomationResponse'
+          description: The automation, after the action.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+        '404':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app has no in-app automation or scene with this `id`.
+        '409':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: 'The automation can''t be acted on: it''s part of a journey
+            (`40910`), or it isn''t active (`40911`).'
+  /api/in-app-automations/{ref}/resume:
+    post:
+      operationId: resume_in_app_automation
+      description: Restarts a stopped in-app automation or scene, as the dashboard's
+        Restart does. One whose end has passed is stopped too, so it can be resumed
+        with a new end.
+      summary: Resume an in-app automation
+      parameters:
+      - in: path
+        name: ref
+        schema:
+          type: string
+        description: The automation's `id`, e.g. `composer:<key>`.
+        required: true
+      tags:
+      - in-app-automations
+      requestBody:
+        content:
+          application/vnd.urbanairship+json:
+            schema:
+              $ref: '#/components/schemas/ResumeRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResumeRequest'
+        required: true
+      security:
+      - appToken:
+        - iaa:+w
+      responses:
+        '200':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/AutomationResponse'
+          description: The automation, after the action.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+        '404':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app has no in-app automation or scene with this `id`.
+        '409':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: 'The automation can''t be acted on: it''s part of a journey
+            (`40910`), it isn''t stopped (`40912`), it''s archived (`40913`), or the
+            app has reached its limit of active in-app automations (`40914`).'
+        '400':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The end is invalid or in the past.
+  /api/in-app-automations/{ref}/start:
+    post:
+      operationId: start_in_app_automation
+      description: Publishes a draft in-app automation or scene, making it live.
+      summary: Start an in-app automation
+      parameters:
+      - in: path
+        name: ref
+        schema:
+          type: string
+        description: The automation's `id`, e.g. `composer:<key>`.
+        required: true
+      tags:
+      - in-app-automations
+      security:
+      - appToken:
+        - iaa:+w
+      responses:
+        '200':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/AutomationResponse'
+          description: The automation, after the action.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+        '404':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app has no in-app automation or scene with this `id`.
+        '409':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: 'The automation can''t be acted on: it''s part of a journey
+            (`40910`), it isn''t a draft (`40915`), it''s archived (`40916`), or the
+            app has reached its limit of active in-app automations (`40917`).'
+  /api/messages/composer:
+    get:
+      operationId: list_messages
+      description: Lists the app's messages, a page at a time.
+      summary: List messages
+      parameters:
+      - in: query
+        name: created_via
+        schema:
+          enum:
+          - api
+          - dashboard
+          type: string
+          minLength: 1
+        description: Only messages created through this API, or only those created
+          in the dashboard.
+      - in: query
+        name: name
+        schema:
+          type: string
+          minLength: 1
+        description: Only messages whose name in the dashboard list contains this,
+          ignoring case.
+      - in: query
+        name: order
+        schema:
+          enum:
+          - asc
+          - desc
+          type: string
+          default: desc
+          minLength: 1
+        description: Ascending or descending.
+      - in: query
+        name: page
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 1
+        description: The page to return.
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+        description: The number of records per page.
+      - in: query
+        name: sort
+        schema:
+          enum:
+          - last_updated
+          - created
+          - name
+          type: string
+          default: last_updated
+          minLength: 1
+        description: 'What to sort by. `name` sorts by the name the dashboard lists:
+          the message''s name, or its title or alert when it has none.'
+      - in: query
+        name: state
+        schema:
+          enum:
+          - draft
+          - finalized
+          type: string
+          minLength: 1
+        description: Only drafts, or only messages that have been sent or scheduled.
+      tags:
+      - messages
+      security:
+      - appToken:
+        - msg:+r
+      responses:
+        '200':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/MessageListResponse'
+          description: A page of messages.
+        '400':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The request is invalid, or names something the app can't use;
+            `error_code` says which.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+    post:
+      operationId: create_message
+      description: 'Creates a draft message. It doesn''t need to be complete: validate
+        it to see what it needs before it can be sent.'
+      summary: Create a message
+      tags:
+      - messages
+      requestBody:
+        content:
+          application/vnd.urbanairship+json:
+            schema:
+              $ref: '#/components/schemas/MessageWrite'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageWrite'
+      security:
+      - appToken:
+        - msg:+w
+      responses:
+        '201':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: The message's version, to send as `If-Match` when updating
+                it.
+            Link:
+              schema:
+                type: string
+              description: The message in the dashboard, as `rel="alternate"`.
+            Location:
+              schema:
+                type: string
+              description: The message's URL.
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+          description: The message, created. `Location` is its URL and `ETag` its
+            version.
+        '400':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The request is invalid, or names something the app can't use;
+            `error_code` says which.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+        '409':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app's account restricts messages to user groups, so messages
+            can't be created through the API (`40912`).
+  /api/messages/composer/{message_key}:
+    get:
+      operationId: get_message
+      description: Gets a message. Its `ETag` header is the version to send in `If-Match`
+        when updating it.
+      summary: Get a message
+      parameters:
+      - in: path
+        name: message_key
+        schema:
+          type: string
+        description: 'The message''s key: its `id`.'
+        required: true
+      tags:
+      - messages
+      security:
+      - appToken:
+        - msg:+r
+      responses:
+        '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: The message's version, to send as `If-Match` when updating
+                it.
+            Link:
+              schema:
+                type: string
+              description: The message in the dashboard, as `rel="alternate"`.
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+          description: The message. `ETag` is its version.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+        '404':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app has no message with this key.
+    patch:
+      operationId: update_message
+      description: Replaces the sections of a draft message that the request includes,
+        and keeps the rest. Send the `ETag` from reading it as `If-Match` to refuse
+        the update if it has changed since.
+      summary: Update a message
+      parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'The `ETag` from reading the message: the update is refused if
+          it has changed since.'
+      - in: path
+        name: message_key
+        schema:
+          type: string
+        description: 'The message''s key: its `id`.'
+        required: true
+      tags:
+      - messages
+      requestBody:
+        content:
+          application/vnd.urbanairship+json:
+            schema:
+              $ref: '#/components/schemas/PatchedMessageWrite'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMessageWrite'
+      security:
+      - appToken:
+        - msg:+w
+      responses:
+        '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: The message's version, to send as `If-Match` when updating
+                it.
+            Link:
+              schema:
+                type: string
+              description: The message in the dashboard, as `rel="alternate"`.
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+          description: The message, updated. `ETag` is its new version.
+        '400':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The request is invalid, or names something the app can't use;
+            `error_code` says which.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+        '404':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app has no message with this key.
+        '409':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The message isn't a draft (`40910`), its settings can't be
+            read through the API (`40911`), or the request replaces `delivery` on
+            a message that uses external data feeds (`40913`).
+        '412':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The message has changed since the `If-Match` version (`41210`).
+  /api/messages/composer/{message_key}/validate:
+    post:
+      operationId: validate_message
+      description: Lists what stops a draft message being sent. Sections in the request
+        are checked in place of the stored ones, as an update would apply them; send
+        `{}` to check the draft as it is. Nothing is saved.
+      summary: Validate a message
+      parameters:
+      - in: path
+        name: message_key
+        schema:
+          type: string
+        description: 'The message''s key: its `id`.'
+        required: true
+      tags:
+      - messages
+      requestBody:
+        content:
+          application/vnd.urbanairship+json:
+            schema:
+              $ref: '#/components/schemas/MessageWrite'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageWrite'
+      security:
+      - appToken:
+        - msg:+r
+      responses:
+        '200':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+          description: What was found.
+        '400':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The request is invalid, or names something the app can't use;
+            `error_code` says which.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+        '404':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app has no message with this key.
+        '409':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The message isn't a draft (`40910`), its settings can't be
+            read through the API (`40911`), or the request replaces `delivery` on
+            a message that uses external data feeds (`40913`).
+  /api/messages/composer/validate:
+    post:
+      operationId: validate_new_message
+      description: Checks a message as creating it would, and lists what stops it
+        being sent. Nothing is saved.
+      summary: Validate a new message
+      tags:
+      - messages
+      requestBody:
+        content:
+          application/vnd.urbanairship+json:
+            schema:
+              $ref: '#/components/schemas/MessageWrite'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageWrite'
+      security:
+      - appToken:
+        - msg:+r
+      responses:
+        '200':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+          description: What was found.
+        '400':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The request is invalid, or names something the app can't use;
+            `error_code` says which.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+components:
+  schemas:
+    ActivitySelector:
+      additionalProperties: false
+      description: Users who did, or didn't, perform an event.
+      properties:
+        activity:
+          anyOf:
+          - pattern: \S
+            type: string
+          - items:
+              pattern: \S
+              type: string
+            minItems: 1
+            type: array
+          description: The event's name, or a list of names.
+        metric:
+          description: 'What to test: how many times the event happened (`count`),
+            the sum of its values (`total_value`), or when it `first` or `last` happened.'
+          enum:
+          - count
+          - total_value
+          - first
+          - last
+          type: string
+        operator:
+          anyOf:
+          - enum:
+            - greater
+            - less
+            - equals
+            - greater_eq
+            - less_eq
+            type: string
+          - type: 'null'
+          default: null
+          description: 'For `count` and `total_value`: how to compare it with `value`.'
+        value:
+          anyOf:
+          - type: string
+          - type: integer
+          - type: number
+          - type: boolean
+          - type: 'null'
+          default: null
+          description: 'For `count` and `total_value`: what to compare with.'
+        before:
+          anyOf:
+          - type: string
+          - type: integer
+          - type: number
+          - type: boolean
+          - type: 'null'
+          default: null
+          description: 'Only events before this: an ISO 8601 date, or a number of
+            `precision` units ago.'
+        after:
+          anyOf:
+          - type: string
+          - type: integer
+          - type: number
+          - type: boolean
+          - type: 'null'
+          default: null
+          description: 'Only events after this: an ISO 8601 date, or a number of `precision`
+            units ago.'
+        'on':
+          anyOf:
+          - type: string
+          - type: integer
+          - type: number
+          - type: boolean
+          - type: 'null'
+          default: null
+          description: 'Only events on this date: an ISO 8601 date, or a number of
+            `precision` units ago.'
+        on_precision:
+          anyOf:
+          - enum:
+            - day
+            - month
+            - month_day
+            - year_month
+            - year_month_day
+            - year
+            type: string
+          - type: 'null'
+          default: null
+          description: The parts of `on` that must match, e.g. `year_month_day`.
+        precision:
+          anyOf:
+          - enum:
+            - years
+            - months
+            - days
+            - hours
+            - minutes
+            type: string
+          - type: 'null'
+          default: null
+          description: The unit a number in `before`, `after` or `on` counts, e.g.
+            `days`.
+        where:
+          anyOf:
+          - oneOf:
+            - $ref: '#/components/schemas/WhereAnd'
+            - $ref: '#/components/schemas/WhereOr'
+            - $ref: '#/components/schemas/WhereNot'
+            - $ref: '#/components/schemas/PropertySelector'
+          - type: 'null'
+          default: null
+          description: Conditions on the event's properties.
+      required:
+      - activity
+      - metric
+      type: object
+    AliasSelector:
+      additionalProperties: false
+      description: Channels with an alias, or any of several.
+      properties:
+        alias:
+          anyOf:
+          - type: string
+          - items:
+              type: string
+            minItems: 1
+            type: array
+          description: The alias, or a list of aliases.
+      required:
+      - alias
+      type: object
+    AllAudience:
+      type: object
+      properties:
+        channel_conditions:
+          oneOf:
+          - $ref: '#/components/schemas/Selector'
+          - type: 'null'
+          description: Sends only to each user's channels that match this selector.
+            Only for apps with user segmentation.
+        platforms:
+          type: array
+          items:
+            type: string
+          default: []
+          description: 'The platforms to send to: `ios`, `android`, `amazon`, `web`,
+            `email`, `sms`, or `open::<name>` for an open channel. Each needs content
+            in the message''s `content`.'
+        orchestration:
+          oneOf:
+          - $ref: '#/components/schemas/MessageOrchestration'
+          - type: 'null'
+          description: How to reach a user who has more than one channel. Only for
+            apps with user segmentation.
+        type:
+          enum:
+          - all
+          type: string
+      required:
+      - type
+      description: Every user of the app.
+    AmazonChannelSelector:
+      additionalProperties: false
+      description: A Fire OS channel, or any of several, by ID.
+      properties:
+        amazon_channel:
+          anyOf:
+          - pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+            type: string
+          - items:
+              pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+              type: string
+            minItems: 1
+            type: array
+          description: The channel ID, or a list of IDs.
+      required:
+      - amazon_channel
+      type: object
+    AndSelector:
+      additionalProperties: false
+      description: Matches what every selector it holds matches.
+      properties:
+        and:
+          description: The selectors to combine.
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/AndSelector'
+            - $ref: '#/components/schemas/OrSelector'
+            - $ref: '#/components/schemas/NotSelector'
+            - $ref: '#/components/schemas/TagSelector'
+            - $ref: '#/components/schemas/SegmentSelector'
+            - $ref: '#/components/schemas/NamedUserSelector'
+            - $ref: '#/components/schemas/AliasSelector'
+            - $ref: '#/components/schemas/ContactSelector'
+            - $ref: '#/components/schemas/StaticListSelector'
+            - $ref: '#/components/schemas/SubscriptionListSelector'
+            - $ref: '#/components/schemas/ChannelSelector'
+            - $ref: '#/components/schemas/IosChannelSelector'
+            - $ref: '#/components/schemas/AndroidChannelSelector'
+            - $ref: '#/components/schemas/AmazonChannelSelector'
+            - $ref: '#/components/schemas/WebChannelSelector'
+            - $ref: '#/components/schemas/OpenChannelSelector'
+            - $ref: '#/components/schemas/ApidSelector'
+            - $ref: '#/components/schemas/WnsSelector'
+            - $ref: '#/components/schemas/MpnsSelector'
+            - $ref: '#/components/schemas/DeviceTokenSelector'
+            - $ref: '#/components/schemas/SmsSenderSelector'
+            - $ref: '#/components/schemas/SmsIdSelector'
+            - $ref: '#/components/schemas/AttributeSelector'
+            - $ref: '#/components/schemas/DefaultPropertySelector'
+            - $ref: '#/components/schemas/ActivitySelector'
+          type: array
+      required:
+      - and
+      type: object
+    AndroidChannelSelector:
+      additionalProperties: false
+      description: An Android channel, or any of several, by ID.
+      properties:
+        android_channel:
+          anyOf:
+          - pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+            type: string
+          - items:
+              pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+              type: string
+            minItems: 1
+            type: array
+          description: The channel ID, or a list of IDs.
+      required:
+      - android_channel
+      type: object
+    ApidSelector:
+      additionalProperties: false
+      description: An Android channel, or any of several, by APID.
+      properties:
+        apid:
+          anyOf:
+          - pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+            type: string
+          - items:
+              pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+              type: string
+            minItems: 1
+            type: array
+          description: The APID, or a list of APIDs.
+      required:
+      - apid
+      type: object
+    AppInApp:
+      type: object
+      properties:
+        action:
+          oneOf:
+          - $ref: '#/components/schemas/HomePageAction'
+          - $ref: '#/components/schemas/UrlAction'
+          - $ref: '#/components/schemas/DeepLinkAction'
+          - $ref: '#/components/schemas/ShareAction'
+          - $ref: '#/components/schemas/PreferenceCenterAction'
+          - $ref: '#/components/schemas/LandingPageAction'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              home_page: '#/components/schemas/HomePageAction'
+              url: '#/components/schemas/UrlAction'
+              deep_link: '#/components/schemas/DeepLinkAction'
+              share: '#/components/schemas/ShareAction'
+              preference_center: '#/components/schemas/PreferenceCenterAction'
+              landing_page: '#/components/schemas/LandingPageAction'
+          description: What tapping the message does. With a `message_center` message,
+            tapping opens it, so this must be `null`.
+        tags:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/TagAction'
+          description: Tags to add or remove when it's tapped.
+        buttons:
+          oneOf:
+          - $ref: '#/components/schemas/Buttons'
+          - type: 'null'
+          description: Interactive buttons shown on the message.
+        message_center:
+          oneOf:
+          - $ref: '#/components/schemas/MessageCenterMessage'
+          - type: 'null'
+          description: A message center message sent along with it.
+        type:
+          enum:
+          - in_app
+          type: string
+        alert:
+          type:
+          - string
+          - 'null'
+          description: The in-app message's text. `null` while the draft has none;
+            sending requires it.
+          minLength: 1
+      required:
+      - type
+      description: An in-app message alone, without a push notification.
+    AppMedia:
+      type: object
+      properties:
+        url:
+          type: string
+          description: The URL devices load it from.
+          minLength: 1
+        type:
+          enum:
+          - picture
+          - gif
+          - video
+          - sound
+          type: string
+          description: The kind of media. Only iOS shows anything but a `picture`,
+            so the others need iOS in the audience.
+      required:
+      - type
+      - url
+      description: Media shown in a notification.
+    AppMessageCenter:
+      type: object
+      properties:
+        type:
+          enum:
+          - message_center
+          type: string
+        message_center:
+          allOf:
+          - $ref: '#/components/schemas/MessageCenterMessage'
+          default:
+            content: null
+          description: The message.
+      required:
+      - type
+      description: A message center message alone, without a notification or in-app
+        message.
+    AppNotification:
+      type: object
+      properties:
+        action:
+          oneOf:
+          - $ref: '#/components/schemas/HomePageAction'
+          - $ref: '#/components/schemas/UrlAction'
+          - $ref: '#/components/schemas/DeepLinkAction'
+          - $ref: '#/components/schemas/ShareAction'
+          - $ref: '#/components/schemas/PreferenceCenterAction'
+          - $ref: '#/components/schemas/LandingPageAction'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              home_page: '#/components/schemas/HomePageAction'
+              url: '#/components/schemas/UrlAction'
+              deep_link: '#/components/schemas/DeepLinkAction'
+              share: '#/components/schemas/ShareAction'
+              preference_center: '#/components/schemas/PreferenceCenterAction'
+              landing_page: '#/components/schemas/LandingPageAction'
+          description: What tapping the message does. With a `message_center` message,
+            tapping opens it, so this must be `null`.
+        tags:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/TagAction'
+          description: Tags to add or remove when it's tapped.
+        buttons:
+          oneOf:
+          - $ref: '#/components/schemas/Buttons'
+          - type: 'null'
+          description: Interactive buttons shown on the message.
+        message_center:
+          oneOf:
+          - $ref: '#/components/schemas/MessageCenterMessage'
+          - type: 'null'
+          description: A message center message sent along with it.
+        type:
+          enum:
+          - notification
+          type: string
+        body:
+          oneOf:
+          - $ref: '#/components/schemas/InlineAppBody'
+          - $ref: '#/components/schemas/TemplateBody'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              inline: '#/components/schemas/InlineAppBody'
+              template: '#/components/schemas/TemplateBody'
+          description: '`null` while the draft has none; sending requires it.'
+        media:
+          oneOf:
+          - $ref: '#/components/schemas/AppMedia'
+          - type: 'null'
+          description: Media shown in the notification.
+        picture:
+          oneOf:
+          - $ref: '#/components/schemas/MediaUrl'
+          - type: 'null'
+          description: The image Android and Fire OS show when `media` isn't a `picture`;
+            sending to them requires it then.
+        in_app:
+          oneOf:
+          - $ref: '#/components/schemas/InAppAlert'
+          - type: 'null'
+          description: Also show the notification in-app. Not allowed with a `template`
+            body.
+      required:
+      - type
+      description: A push notification to the app platforms.
+    AttributeSelector:
+      additionalProperties: false
+      description: A text, number or date attribute, or a JSON attribute filtered
+        by `where`.
+      properties:
+        operator:
+          anyOf:
+          - enum:
+            - contains
+            - equals
+            - greater
+            - greater_eq
+            - less
+            - less_eq
+            - is_empty
+            - before
+            - after
+            - range
+            - not_empty
+            - date_match
+            type: string
+          - type: 'null'
+          default: null
+          description: How to compare with `value`; `is_empty` and `not_empty` take
+            none.
+        value:
+          anyOf:
+          - type: string
+          - type: integer
+          - type: number
+          - type: boolean
+          - items:
+              anyOf:
+              - type: string
+              - type: integer
+              - type: number
+              - type: boolean
+            type: array
+          - type: 'null'
+          default: null
+          description: 'What to compare with: text, a number, an ISO 8601 date, or
+            a number of `precision` units for a relative date.'
+        precision:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The unit a relative date `value` counts, e.g. `days`.
+        step_precision:
+          anyOf:
+          - enum:
+            - years
+            - months
+            - days
+            - hours
+            - minutes
+            type: string
+          - type: 'null'
+          default: null
+          description: The unit a relative date `value` counts, e.g. `days`, as `precision`
+            does.
+        match_precision:
+          anyOf:
+          - enum:
+            - day
+            - month
+            - month_day
+            - year_month
+            - year_month_day
+            - year
+            type: string
+          - type: 'null'
+          default: null
+          description: 'With `equals` on a date: the parts of the date that must match,
+            e.g. `month_day` to match the same day in any year.'
+        relative_to:
+          anyOf:
+          - enum:
+            - future
+            - past
+            type: string
+          - type: 'null'
+          default: null
+          description: Whether a relative date `value` counts back into the `past`
+            or ahead into the `future`.
+        compare_as:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: 'How to compare `value`: as `text`, a `number`, a `date` or
+            a `boolean`.'
+        attribute:
+          anyOf:
+          - maxLength: 64
+            minLength: 1
+            type: string
+          - items:
+              maxLength: 64
+              minLength: 1
+              type: string
+            minItems: 1
+            type: array
+          description: The attribute's name, or a list of names.
+        where:
+          anyOf:
+          - oneOf:
+            - $ref: '#/components/schemas/WhereAnd'
+            - $ref: '#/components/schemas/WhereOr'
+            - $ref: '#/components/schemas/WhereNot'
+            - $ref: '#/components/schemas/PropertySelector'
+          - type: 'null'
+          default: null
+          description: 'For a JSON attribute: conditions on its properties, in place
+            of `operator` and `value`.'
+      required:
+      - attribute
+      type: object
+    AudienceLimits:
+      type: object
+      properties:
+        type:
+          enum:
+          - user
+          - device
+          type: string
+          description: Whether `limit` counts users or devices.
+        limit:
+          type: integer
+          description: The most to send to.
+      required:
+      - limit
+      - type
+      description: The most users or devices to send to.
+    Automation:
+      type: object
+      description: An in-app automation or scene.
+      properties:
+        id:
+          type: string
+          description: Its ID, as used in its URL, e.g. `composer:<key>`.
+        type:
+          enum:
+          - scene
+          - in_app_automation
+          type: string
+          description: Whether it's a scene or an in-app automation.
+        status:
+          enum:
+          - draft
+          - pending
+          - active
+          - stopped
+          - completed
+          type: string
+          description: 'Its status: `pending` when it''s live but its start time hasn''t
+            come yet.'
+        end:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When it stops, in UTC, e.g. `2026-03-01T09:30:00`; `null` when
+            it runs indefinitely.
+      required:
+      - end
+      - id
+      - status
+      - type
+    AutomationResponse:
+      type: object
+      description: An in-app automation or scene, as an action left it.
+      properties:
+        ok:
+          type: boolean
+          description: Always `true`.
+        operation_id:
+          type: string
+          description: The request's `X-Request-Id`, or an ID generated for it.
+        in_app_automation:
+          allOf:
+          - $ref: '#/components/schemas/Automation'
+          description: The automation.
+      required:
+      - in_app_automation
+      - ok
+      - operation_id
+    Badge:
+      type: object
+      properties:
+        type:
+          enum:
+          - default
+          - custom
+          type: string
+          description: '`default` leaves the badge as it is; `custom` sets it.'
+        custom:
+          type:
+          - string
+          - 'null'
+          description: 'For `custom`: a number to set it to, `+n` or `-n` to change
+            it by, or `auto` to count the user''s unread notifications.'
+      required:
+      - type
+      description: The app icon's badge on iOS.
+    ButtonActions:
+      type: object
+      properties:
+        action:
+          oneOf:
+          - $ref: '#/components/schemas/HomePageAction'
+          - $ref: '#/components/schemas/DismissAction'
+          - $ref: '#/components/schemas/UrlAction'
+          - $ref: '#/components/schemas/DeepLinkAction'
+          - $ref: '#/components/schemas/ShareAction'
+          - $ref: '#/components/schemas/PreferenceCenterAction'
+          - $ref: '#/components/schemas/LandingPageAction'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              home_page: '#/components/schemas/HomePageAction'
+              dismiss: '#/components/schemas/DismissAction'
+              url: '#/components/schemas/UrlAction'
+              deep_link: '#/components/schemas/DeepLinkAction'
+              share: '#/components/schemas/ShareAction'
+              preference_center: '#/components/schemas/PreferenceCenterAction'
+              landing_page: '#/components/schemas/LandingPageAction'
+          description: 'A button that doesn''t open the app can only `dismiss`, and
+            one that does can''t. Written as `null`, it''s the button''s default:
+            opening the app, or dismissing.'
+        tags:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/TagAction'
+          description: Tags to add or remove when it's tapped.
+      description: What tapping one button does.
+    Buttons:
+      type: object
+      properties:
+        category:
+          type: string
+          description: 'The category''s name: a built-in one (`ua_…`) or one the app
+            defines.'
+          minLength: 1
+        actions:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ButtonActions'
+          default: {}
+          description: Each button's actions, by its name in the category. A button
+            left out takes its default action.
+      required:
+      - category
+      description: Interactive notification buttons, from one of the app's button
+        categories.
+    ChannelSelector:
+      additionalProperties: false
+      description: A channel, or any of several, by ID.
+      properties:
+        channel:
+          anyOf:
+          - pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+            type: string
+          - items:
+              pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+              type: string
+            minItems: 1
+            type: array
+          description: The channel ID, or a list of IDs.
+      required:
+      - channel
+      type: object
+    ContactSelector:
+      additionalProperties: false
+      description: Channels of a contact, or any of several, by ID.
+      properties:
+        contact:
+          anyOf:
+          - pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+            type: string
+          - items:
+              pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+              type: string
+            minItems: 1
+            type: array
+          description: The contact's ID, or a list of IDs.
+      required:
+      - contact
+      type: object
+    Content:
+      type: object
+      properties:
+        app:
+          oneOf:
+          - $ref: '#/components/schemas/AppNotification'
+          - $ref: '#/components/schemas/AppInApp'
+          - $ref: '#/components/schemas/AppMessageCenter'
+          - $ref: '#/components/schemas/UnsupportedApp'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              notification: '#/components/schemas/AppNotification'
+              in_app: '#/components/schemas/AppInApp'
+              message_center: '#/components/schemas/AppMessageCenter'
+              unsupported: '#/components/schemas/UnsupportedApp'
+          description: 'Content for the app platforms (`ios`, `android` and `amazon`):
+            a notification, an in-app message, or a message center message.'
+        email:
+          oneOf:
+          - $ref: '#/components/schemas/Email'
+          - $ref: '#/components/schemas/UnsupportedEmail'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              email: '#/components/schemas/Email'
+              unsupported: '#/components/schemas/UnsupportedEmail'
+          description: Content for `email`.
+        sms:
+          oneOf:
+          - $ref: '#/components/schemas/Sms'
+          - $ref: '#/components/schemas/Mms'
+          - $ref: '#/components/schemas/UnsupportedSms'
+          - type: 'null'
+          discriminator:
+            propertyName: delivery_type
+            mapping:
+              sms: '#/components/schemas/Sms'
+              mms: '#/components/schemas/Mms'
+              unsupported: '#/components/schemas/UnsupportedSms'
+          description: 'Content for `sms`: an SMS or MMS.'
+        web:
+          oneOf:
+          - $ref: '#/components/schemas/Web'
+          - $ref: '#/components/schemas/UnsupportedWeb'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              notification: '#/components/schemas/Web'
+              unsupported: '#/components/schemas/UnsupportedWeb'
+          description: 'Content for `web`: a web push notification.'
+        open:
+          type:
+          - object
+          - 'null'
+          additionalProperties:
+            oneOf:
+            - $ref: '#/components/schemas/OpenChannelNotification'
+            - $ref: '#/components/schemas/UnsupportedOpenChannelNotification'
+            discriminator:
+              propertyName: type
+              mapping:
+                notification: '#/components/schemas/OpenChannelNotification'
+                unsupported: '#/components/schemas/UnsupportedOpenChannelNotification'
+          description: 'Each open channel''s content, by the channel''s name: the
+            part of its `open::<name>` platform after the prefix.'
+      description: A message's content for each channel. A channel with none is `null`.
+    ContentWrite:
+      type: object
+      properties:
+        app:
+          oneOf:
+          - $ref: '#/components/schemas/AppNotification'
+          - $ref: '#/components/schemas/AppInApp'
+          - $ref: '#/components/schemas/AppMessageCenter'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              notification: '#/components/schemas/AppNotification'
+              in_app: '#/components/schemas/AppInApp'
+              message_center: '#/components/schemas/AppMessageCenter'
+          description: 'Content for the app platforms (`ios`, `android` and `amazon`):
+            a notification, an in-app message, or a message center message.'
+        email:
+          oneOf:
+          - $ref: '#/components/schemas/Email'
+          - type: 'null'
+          description: Content for `email`.
+        sms:
+          oneOf:
+          - $ref: '#/components/schemas/Sms'
+          - $ref: '#/components/schemas/Mms'
+          - type: 'null'
+          discriminator:
+            propertyName: delivery_type
+            mapping:
+              sms: '#/components/schemas/Sms'
+              mms: '#/components/schemas/Mms'
+          description: 'Content for `sms`: an SMS or MMS.'
+        web:
+          oneOf:
+          - $ref: '#/components/schemas/Web'
+          - type: 'null'
+          description: 'Content for `web`: a web push notification.'
+        open:
+          type:
+          - object
+          - 'null'
+          additionalProperties:
+            $ref: '#/components/schemas/OpenChannelNotification'
+          description: Every open channel's content, by the channel's name; it replaces
+            all of the open channels' content.
+      description: |-
+        The content to write for each channel. A channel left out keeps its
+        content, and one written as `null` has its content removed. Content for a
+        channel the audience doesn't send to is removed.
+    DatetimeExpiry:
+      type: object
+      properties:
+        datetime:
+          type: string
+          format: date-time
+          description: The date and time in `timezone`, e.g. `2026-11-01T09:00:00`,
+            without an offset.
+        timezone:
+          type: string
+          description: An IANA timezone, e.g. `America/Chicago`.
+        type:
+          enum:
+          - datetime
+          type: string
+      required:
+      - datetime
+      - timezone
+      - type
+      description: Stop trying to deliver at a date and time in a timezone.
+    DeepLinkAction:
+      type: object
+      properties:
+        type:
+          enum:
+          - deep_link
+          type: string
+        name:
+          type: string
+          description: The deep link's name in the app.
+          minLength: 1
+        values:
+          type: array
+          items:
+            type: string
+          default: []
+          description: A value for each of the deep link URL's `{placeholders}`, in
+            order.
+      required:
+      - name
+      - type
+      description: Open one of the app's deep links.
+    DefaultPropertySelector:
+      additionalProperties: false
+      description: A property Airship records for every channel, such as its language.
+      properties:
+        operator:
+          anyOf:
+          - enum:
+            - contains
+            - equals
+            - greater
+            - greater_eq
+            - less
+            - less_eq
+            - is_empty
+            - before
+            - after
+            - range
+            - not_empty
+            - date_match
+            type: string
+          - type: 'null'
+          default: null
+          description: How to compare with `value`; `is_empty` and `not_empty` take
+            none.
+        value:
+          anyOf:
+          - type: string
+          - type: integer
+          - type: number
+          - type: boolean
+          - items:
+              anyOf:
+              - type: string
+              - type: integer
+              - type: number
+              - type: boolean
+            type: array
+          - type: 'null'
+          default: null
+          description: 'What to compare with: text, a number, an ISO 8601 date, or
+            a number of `precision` units for a relative date.'
+        precision:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The unit a relative date `value` counts, e.g. `days`.
+        step_precision:
+          anyOf:
+          - enum:
+            - years
+            - months
+            - days
+            - hours
+            - minutes
+            type: string
+          - type: 'null'
+          default: null
+          description: The unit a relative date `value` counts, e.g. `days`, as `precision`
+            does.
+        match_precision:
+          anyOf:
+          - enum:
+            - day
+            - month
+            - month_day
+            - year_month
+            - year_month_day
+            - year
+            type: string
+          - type: 'null'
+          default: null
+          description: 'With `equals` on a date: the parts of the date that must match,
+            e.g. `month_day` to match the same day in any year.'
+        relative_to:
+          anyOf:
+          - enum:
+            - future
+            - past
+            type: string
+          - type: 'null'
+          default: null
+          description: Whether a relative date `value` counts back into the `past`
+            or ahead into the `future`.
+        compare_as:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: 'How to compare `value`: as `text`, a `number`, a `date` or
+            a `boolean`.'
+        default_property:
+          anyOf:
+          - enum:
+            - app_version
+            - language
+            - country
+            - device_model
+            - sdk_version
+            - device_os
+            - browser_name
+            - browser_type
+            - browser_version
+            - location_settings
+            - carrier
+            - timezone
+            - ndc
+            - country_code
+            - subdivision
+            - channel_type
+            - sender_id
+            - opt_in
+            - apptimize
+            - background_enabled
+            - mobile_platform
+            - time_sensitive
+            - scheduled_summary
+            - email_domain
+            type: string
+          - items:
+              enum:
+              - app_version
+              - language
+              - country
+              - device_model
+              - sdk_version
+              - device_os
+              - browser_name
+              - browser_type
+              - browser_version
+              - location_settings
+              - carrier
+              - timezone
+              - ndc
+              - country_code
+              - subdivision
+              - channel_type
+              - sender_id
+              - opt_in
+              - apptimize
+              - background_enabled
+              - mobile_platform
+              - time_sensitive
+              - scheduled_summary
+              - email_domain
+              type: string
+            minItems: 1
+            type: array
+          description: The property, or a list of properties.
+      required:
+      - default_property
+      type: object
+    Delivery:
+      type: object
+      properties:
+        schedule:
+          oneOf:
+          - $ref: '#/components/schemas/SendNow'
+          - $ref: '#/components/schemas/ScheduledTime'
+          - $ref: '#/components/schemas/LocalTime'
+          - $ref: '#/components/schemas/OptimalTime'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              now: '#/components/schemas/SendNow'
+              scheduled: '#/components/schemas/ScheduledTime'
+              local_time: '#/components/schemas/LocalTime'
+              optimal_time: '#/components/schemas/OptimalTime'
+          description: When to send; `null` while a draft has no schedule.
+        recurring:
+          oneOf:
+          - $ref: '#/components/schemas/MessageRecurring'
+          - type: 'null'
+          description: Repeats the message on a cadence.
+        options:
+          oneOf:
+          - $ref: '#/components/schemas/DeliveryOptions'
+          - type: 'null'
+          description: Platform and delivery options.
+        message_purpose:
+          enum:
+          - transactional
+          - commercial
+          - null
+          type:
+          - string
+          - 'null'
+          description: Whether the message is commercial or transactional. A transactional
+            email needs no unsubscribe link and can bypass the opt-in level.
+        campaign_categories:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: Campaign categories to report the message under; frequency
+            limits can apply to them.
+        category_limit_overrides:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: Campaign categories whose frequency limits the message ignores;
+            each must be one of `campaign_categories`.
+        audience_limits:
+          oneOf:
+          - $ref: '#/components/schemas/AudienceLimits'
+          - type: 'null'
+          description: The most users or devices to send to.
+        custom_keys:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/CustomKeyValuePair'
+          description: Key-value pairs sent with the notification, for the app or
+            website to use.
+      description: When and how a message is delivered.
+    DeliveryOptions:
+      type: object
+      properties:
+        require_interaction:
+          enum:
+          - true
+          - null
+          type:
+          - boolean
+          - 'null'
+          description: 'Web: keep the notification on screen until the user acts on
+            it.'
+        android_fcm_priority:
+          enum:
+          - high
+          - null
+          type:
+          - string
+          - 'null'
+          description: 'Android: deliver at high priority, waking the device.'
+        notification_tag:
+          type:
+          - string
+          - 'null'
+          description: 'Android: replaces an earlier notification with the same tag.'
+        android_notification_channel:
+          type:
+          - string
+          - 'null'
+          description: 'Android and Fire OS: the ID of the app''s notification channel
+            to post to.'
+        ios_critical_volume:
+          type:
+          - integer
+          - 'null'
+          description: 'iOS: a critical alert''s volume, from `0` to `100`. The app
+            must be set up for critical alerts.'
+        collapse_id:
+          type:
+          - string
+          - 'null'
+          description: 'iOS: replaces an earlier notification with the same ID.'
+        content_available:
+          type:
+          - boolean
+          - 'null'
+          description: 'iOS: wake the app in the background to handle the notification.'
+        mutable_content:
+          enum:
+          - true
+          - null
+          type:
+          - boolean
+          - 'null'
+          description: 'iOS: let the app''s notification service extension change
+            the notification before it''s shown.'
+        delay_while_idle:
+          enum:
+          - true
+          - null
+          type:
+          - boolean
+          - 'null'
+          description: 'Android: hold the notification until the device is active.'
+        collapse_key:
+          type:
+          - string
+          - 'null'
+          description: 'Android: keep only the latest undelivered notification with
+            the same key.'
+        ios_group:
+          type:
+          - string
+          - 'null'
+          description: 'iOS: groups notifications with the same thread ID.'
+        override_limits:
+          enum:
+          - true
+          - null
+          type:
+          - boolean
+          - 'null'
+          description: Ignore the app's frequency limits.
+        badge:
+          oneOf:
+          - $ref: '#/components/schemas/Badge'
+          - type: 'null'
+          description: 'iOS: the app icon''s badge.'
+        sound:
+          type:
+          - string
+          - 'null'
+          description: 'iOS: the sound file to play, or `default` for the system sound.'
+        interruption_level:
+          enum:
+          - active
+          - passive
+          - time-sensitive
+          - critical
+          - null
+          type:
+          - string
+          - 'null'
+          description: 'iOS: how urgently to show the notification.'
+        relevance_score:
+          type:
+          - integer
+          - 'null'
+          description: 'iOS: how relevant the notification is among the app''s others,
+            from `0` to `10`.'
+        sms_expiry:
+          type:
+          - integer
+          - 'null'
+          description: 'SMS: how many hours to keep trying to deliver it.'
+        rich_push_custom_keys:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/KeyValue'
+          description: Key-value pairs sent with the message center message, for the
+            app to use.
+        throttling:
+          oneOf:
+          - $ref: '#/components/schemas/Throttling'
+          - type: 'null'
+          description: Limits how fast the message is sent. Not for a recurring message.
+        expiry:
+          oneOf:
+          - $ref: '#/components/schemas/DurationExpiry'
+          - $ref: '#/components/schemas/DatetimeExpiry'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              duration: '#/components/schemas/DurationExpiry'
+              datetime: '#/components/schemas/DatetimeExpiry'
+          description: When to stop trying to deliver to devices that haven't received
+            the message, for every platform but email and SMS.
+        rich_push_expiry:
+          oneOf:
+          - $ref: '#/components/schemas/DurationExpiry'
+          - $ref: '#/components/schemas/DatetimeExpiry'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              duration: '#/components/schemas/DurationExpiry'
+              datetime: '#/components/schemas/DatetimeExpiry'
+          description: When the message center message is removed from users' message
+            centers.
+      description: |-
+        Platform and delivery options.
+
+        Each is accepted only when the message sends to a platform, and has content,
+        it applies to: `sound` needs `ios`, for example.
+    DeviceTokenSelector:
+      additionalProperties: false
+      description: An iOS device, or any of several, by device token.
+      properties:
+        device_token:
+          anyOf:
+          - pattern: ^[0-9a-fA-F]+$
+            type: string
+          - items:
+              pattern: ^[0-9a-fA-F]+$
+              type: string
+            minItems: 1
+            type: array
+          description: The device token, in hexadecimal, or a list of tokens.
+      required:
+      - device_token
+      type: object
+    DismissAction:
+      type: object
+      properties:
+        type:
+          enum:
+          - dismiss
+          type: string
+      required:
+      - type
+      description: Close the notification.
+    Email:
+      type: object
+      properties:
+        type:
+          enum:
+          - email
+          type: string
+        body:
+          oneOf:
+          - $ref: '#/components/schemas/InlineEmailBody'
+          - $ref: '#/components/schemas/TemplateBody'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              inline: '#/components/schemas/InlineEmailBody'
+              template: '#/components/schemas/TemplateBody'
+          description: '`null` while the draft has none; sending requires it.'
+        sender_name:
+          type:
+          - string
+          - 'null'
+          description: The name the email is from, up to 100 characters to send. Written
+            as `null`, it's the app's default.
+          minLength: 1
+        sender_address:
+          type:
+          - string
+          - 'null'
+          description: The address the email is from, at a domain the app can send
+            from; its part before the domain may be up to 64 characters. Written as
+            `null`, it's the app's default.
+          pattern: ^.+@[^@]+$
+        reply_address:
+          type:
+          - string
+          - 'null'
+          description: The address replies go to; its part before the domain may be
+            up to 64 characters. Written as `null`, it's the app's default sender
+            address.
+          pattern: ^.+@[^@]+$
+        bcc:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: Addresses to copy the email to; each must be one of the app's
+            allowed BCC addresses.
+        bypass_opt_in_level:
+          type:
+          - boolean
+          - 'null'
+          description: Also send to users who haven't opted in to commercial email.
+            Transactional messages only.
+        open_tracking:
+          type:
+          - boolean
+          - 'null'
+          description: Whether to track opens. Written as `null`, it's the app's default.
+        click_tracking:
+          type:
+          - boolean
+          - 'null'
+          description: Whether to track link clicks. Written as `null`, they're tracked.
+        url_parameters:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/URLParameter'
+          description: Query parameters added to the email's links.
+      required:
+      - type
+      description: An email.
+    HomePageAction:
+      type: object
+      properties:
+        type:
+          enum:
+          - home_page
+          type: string
+      required:
+      - type
+      description: Open the app or website's home page.
+    InAppAlert:
+      type: object
+      properties:
+        alert:
+          type:
+          - string
+          - 'null'
+          description: The in-app message's text. Written as `null`, it's the notification's
+            alert.
+          minLength: 1
+      description: Shows the notification in-app too.
+    InlineAppBody:
+      type: object
+      properties:
+        type:
+          enum:
+          - inline
+          type: string
+        alert:
+          type: string
+          description: The notification's text. To send, it may be up to 4000 characters;
+            with personalization, up to 16384.
+          minLength: 1
+        title:
+          type:
+          - string
+          - 'null'
+          description: The notification's title, up to 6144 characters to send.
+          minLength: 1
+        summary:
+          type:
+          - string
+          - 'null'
+          description: A line below the title, up to 6144 characters to send; iOS
+            shows it as the subtitle.
+          minLength: 1
+      required:
+      - alert
+      - type
+      description: |-
+        A notification written into the message. Its text may use Handlebars
+        personalization.
+    InlineEmailBody:
+      type: object
+      properties:
+        type:
+          enum:
+          - inline
+          type: string
+        subject:
+          type:
+          - string
+          - 'null'
+          description: The subject line; sending requires it. To send, it may be up
+            to 150 characters; with personalization, up to 6144.
+          minLength: 1
+        html_body:
+          type:
+          - string
+          - 'null'
+          description: The HTML body; without it, the email is sent as plain text.
+            A commercial email's needs an `<a data-ua-unsubscribe>` link. To send,
+            it may be up to 102400 characters; with personalization, up to 786432.
+          minLength: 1
+        plaintext_body:
+          type:
+          - string
+          - 'null'
+          description: The plain text body, for email clients that don't show HTML;
+            sending requires it. A commercial email's needs a `[[ua-unsubscribe]]`
+            link. To send, it may be up to 102400 characters; with personalization,
+            up to 786432.
+          minLength: 1
+      required:
+      - type
+      description: |-
+        An email written into the message. Its text may use Handlebars
+        personalization.
+    InlineMmsBody:
+      type: object
+      properties:
+        type:
+          enum:
+          - inline
+          type: string
+        fallback:
+          type:
+          - string
+          - 'null'
+          description: The SMS sent to devices that can't receive MMS; sending requires
+            it. To send, it may be up to 160 characters, counting each link at its
+            shortened length when links are shortened; with personalization, up to
+            6144.
+          minLength: 1
+        subject:
+          type:
+          - string
+          - 'null'
+          description: The subject line, in GSM characters. To send, it may be up
+            to 80 characters; with personalization, up to 1024.
+          minLength: 1
+        text:
+          type:
+          - string
+          - 'null'
+          description: Text sent with the media. To send, it may be up to 5000 characters;
+            with personalization, up to 6144.
+          minLength: 1
+      required:
+      - type
+      description: MMS text written into the message. It may use Handlebars personalization.
+    InlineOpenBody:
+      type: object
+      properties:
+        type:
+          enum:
+          - inline
+          type: string
+        alert:
+          type:
+          - string
+          - 'null'
+          description: The notification's text.
+          minLength: 1
+        title:
+          type:
+          - string
+          - 'null'
+          description: The notification's title.
+          minLength: 1
+        summary:
+          type:
+          - string
+          - 'null'
+          description: A summary shown with the title.
+          minLength: 1
+      required:
+      - type
+      description: |-
+        A notification written into the message. Its text may use Handlebars
+        personalization, and each part may be up to 786432 characters to send.
+    InlineRichContent:
+      type: object
+      properties:
+        type:
+          enum:
+          - inline
+          type: string
+        html_body:
+          type: string
+          description: The page's HTML.
+          minLength: 1
+        title:
+          type:
+          - string
+          - 'null'
+          description: The message's title in the message center; sending a message
+            center message requires it. Landing pages have none.
+          minLength: 1
+        list_icon:
+          type:
+          - string
+          - 'null'
+          description: The URL of the message's icon in the message center. Landing
+            pages have none.
+          minLength: 1
+      required:
+      - html_body
+      - type
+      description: HTML written into the message. It may use Handlebars personalization.
+    InlineSmsBody:
+      type: object
+      properties:
+        type:
+          enum:
+          - inline
+          type: string
+        content:
+          type: string
+          description: The text. To send, it may be up to 1600 characters, counting
+            each link at its shortened length when links are shortened; with personalization,
+            up to 6144.
+          minLength: 1
+      required:
+      - content
+      - type
+      description: Text written into the message. It may use Handlebars personalization.
+    InlineWebBody:
+      type: object
+      properties:
+        type:
+          enum:
+          - inline
+          type: string
+        alert:
+          type: string
+          description: The notification's text. To send, it may be up to 4000 characters;
+            with personalization, up to 6144.
+          minLength: 1
+        title:
+          type:
+          - string
+          - 'null'
+          description: The notification's title; browsers may cut a long one off.
+          minLength: 1
+      required:
+      - alert
+      - type
+      description: |-
+        A notification written into the message. Its text may use Handlebars
+        personalization.
+    IosChannelSelector:
+      additionalProperties: false
+      description: An iOS channel, or any of several, by ID.
+      properties:
+        ios_channel:
+          anyOf:
+          - pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+            type: string
+          - items:
+              pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+              type: string
+            minItems: 1
+            type: array
+          description: The channel ID, or a list of IDs.
+      required:
+      - ios_channel
+      type: object
+    Issue:
+      type: object
+      properties:
+        path:
+          type: string
+          description: The field it's about, as a dotted path into the message, e.g.
+            `content.sms.body`.
+        code:
+          enum:
+          - missing
+          - invalid
+          - too_long
+          - too_large
+          - too_small
+          - insecure
+          - in_the_past
+          - too_soon
+          - too_far_ahead
+          - unsupported
+          type: string
+          description: What kind of issue it is.
+        severity:
+          enum:
+          - error
+          - warning
+          type: string
+          description: An `error` stops the message being sent; a `warning` doesn't.
+        message:
+          type: string
+          description: The issue, for a person to read.
+      required:
+      - code
+      - message
+      - path
+      - severity
+      description: Something that stops a message being sent, or is worth knowing
+        first.
+    LandingPageAction:
+      type: object
+      properties:
+        type:
+          enum:
+          - landing_page
+          type: string
+        content:
+          oneOf:
+          - $ref: '#/components/schemas/InlineRichContent'
+          - $ref: '#/components/schemas/TemplateBody'
+          - $ref: '#/components/schemas/UrlRichContent'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              inline: '#/components/schemas/InlineRichContent'
+              template: '#/components/schemas/TemplateBody'
+              url: '#/components/schemas/UrlRichContent'
+          description: The page's content, without a title or list icon. `null` while
+            the draft has none; sending requires it.
+      required:
+      - type
+      description: Open a landing page in the app.
+    LocalTime:
+      type: object
+      properties:
+        type:
+          enum:
+          - local_time
+          type: string
+        datetime:
+          type: string
+          format: date-time
+          description: The date and time on each device's clock, e.g. `2026-11-01T09:00:00`,
+            without an offset.
+      required:
+      - datetime
+      - type
+      description: Send at the same time on each device's own clock.
+    MediaUrl:
+      type: object
+      properties:
+        url:
+          type: string
+          description: The URL devices load it from.
+          minLength: 1
+      required:
+      - url
+      description: Media attached to a message, by its URL.
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The message's key, as used in its URL.
+        status:
+          enum:
+          - draft
+          - active
+          - paused
+          - completed
+          - stopped
+          - converted
+          - pending
+          - scheduled
+          - sent
+          - in-progress
+          type: string
+          description: Where the message is in its life.
+        name:
+          type:
+          - string
+          - 'null'
+          description: The message's name in the dashboard.
+        created:
+          type: string
+          format: date-time
+          description: When the message was created, in UTC, e.g. `2026-03-01T09:30:00`.
+        last_updated:
+          type: string
+          format: date-time
+          description: When the message was last changed, in UTC, e.g. `2026-03-01T09:30:00`.
+        created_via:
+          enum:
+          - api
+          - dashboard
+          type: string
+          description: Whether the message was created through this API or the dashboard.
+        api_support:
+          enum:
+          - supported
+          type: string
+          description: Whether the API supports the message's settings. An `unsupported`
+            message has none of the settings sections and can only be changed in the
+            dashboard.
+        audience:
+          oneOf:
+          - $ref: '#/components/schemas/AllAudience'
+          - $ref: '#/components/schemas/TargetedAudience'
+          - $ref: '#/components/schemas/TestGroupAudience'
+          - $ref: '#/components/schemas/UnsupportedAudience'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              all: '#/components/schemas/AllAudience'
+              targeted: '#/components/schemas/TargetedAudience'
+              test_group: '#/components/schemas/TestGroupAudience'
+              unsupported: '#/components/schemas/UnsupportedAudience'
+          description: Who the message is sent to. `null` while the draft has none.
+        content:
+          allOf:
+          - $ref: '#/components/schemas/Content'
+          description: What the message sends on each channel.
+        delivery:
+          allOf:
+          - $ref: '#/components/schemas/Delivery'
+          description: When and how the message is delivered.
+      required:
+      - api_support
+      - audience
+      - content
+      - created
+      - created_via
+      - delivery
+      - id
+      - last_updated
+      - name
+      - status
+      description: A message whose settings the API can read and change.
+    MessageCenterMessage:
+      type: object
+      properties:
+        content:
+          oneOf:
+          - $ref: '#/components/schemas/InlineRichContent'
+          - $ref: '#/components/schemas/TemplateBody'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              inline: '#/components/schemas/InlineRichContent'
+              template: '#/components/schemas/TemplateBody'
+          description: '`null` while the draft has none; sending requires it.'
+      description: A message center message.
+    MessageListResponse:
+      type: object
+      description: One page of messages.
+      properties:
+        ok:
+          type: boolean
+          description: Always `true`.
+        operation_id:
+          type: string
+          description: The request's `X-Request-Id`, or an ID generated for it.
+        count:
+          type: integer
+          description: The number of records on this page.
+        total_count:
+          type: integer
+          description: The number of records across all of the pages.
+        next_page:
+          type:
+          - string
+          - 'null'
+          format: uri
+          description: The next page's URL, if there is one.
+        prev_page:
+          type:
+          - string
+          - 'null'
+          format: uri
+          description: The previous page's URL, if there is one.
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReadMessage'
+          description: The page's messages.
+      required:
+      - count
+      - messages
+      - next_page
+      - ok
+      - operation_id
+      - prev_page
+      - total_count
+    MessageOrchestration:
+      type: object
+      properties:
+        type:
+          enum:
+          - fan_out
+          - channel_priority
+          - last_active
+          type: string
+          description: '`fan_out` sends to all of the user''s channels; `channel_priority`
+            to the first channel they have, in the order `channel_priority` gives;
+            `last_active` to the channel they used last.'
+        channel_priority:
+          type:
+          - array
+          - 'null'
+          items:
+            enum:
+            - app
+            - web
+            - sms
+            - email
+            type: string
+          description: 'For `channel_priority`: the channels to try first, in order.
+            The app''s other channels are tried after them.'
+      required:
+      - type
+      description: How a message reaches a user who has more than one channel.
+    MessageRecurring:
+      type: object
+      properties:
+        enabled:
+          enum:
+          - true
+          type: boolean
+          default: true
+          description: Always `true`.
+        cadence:
+          oneOf:
+          - $ref: '#/components/schemas/Cadence'
+          - type: 'null'
+          description: How often it repeats.
+        exclusions:
+          type:
+          - array
+          - 'null'
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/DateExclusion'
+            - $ref: '#/components/schemas/TimeExclusion'
+            - $ref: '#/components/schemas/DayOfWeekExclusion'
+            discriminator:
+              propertyName: type
+              mapping:
+                date: '#/components/schemas/DateExclusion'
+                time: '#/components/schemas/TimeExclusion'
+                day_of_week: '#/components/schemas/DayOfWeekExclusion'
+          description: Days and times when it doesn't repeat.
+        end:
+          oneOf:
+          - $ref: '#/components/schemas/ZonedDateTime'
+          - type: 'null'
+          description: When to stop repeating; `null` repeats indefinitely.
+      description: Repeats the message, starting from its schedule, which can't be
+        `now`.
+    MessageResponse:
+      type: object
+      description: A message.
+      properties:
+        ok:
+          type: boolean
+          description: Always `true`.
+        operation_id:
+          type: string
+          description: The request's `X-Request-Id`, or an ID generated for it.
+        message:
+          allOf:
+          - $ref: '#/components/schemas/ReadMessage'
+          description: The message.
+      required:
+      - message
+      - ok
+      - operation_id
+    MessageWrite:
+      type: object
+      properties:
+        name:
+          type:
+          - string
+          - 'null'
+          description: The message's name in the dashboard. Written as `null`, the
+            message has none.
+          minLength: 1
+        audience:
+          oneOf:
+          - $ref: '#/components/schemas/AllAudience'
+          - $ref: '#/components/schemas/TargetedAudience'
+          - $ref: '#/components/schemas/TestGroupAudience'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              all: '#/components/schemas/AllAudience'
+              targeted: '#/components/schemas/TargetedAudience'
+              test_group: '#/components/schemas/TestGroupAudience'
+          description: Who the message is sent to.
+        delivery:
+          oneOf:
+          - $ref: '#/components/schemas/Delivery'
+          - type: 'null'
+          description: When and how the message is delivered.
+        content:
+          oneOf:
+          - $ref: '#/components/schemas/ContentWrite'
+          - type: 'null'
+          description: What the message sends on each channel; only the channels it
+            names are changed.
+      description: |-
+        A message to create, or the parts of one to replace. A part left out
+        keeps what the message has; `audience`, `delivery` and `content` can't be
+        `null`.
+    Mms:
+      type: object
+      properties:
+        delivery_type:
+          enum:
+          - mms
+          type: string
+        body:
+          oneOf:
+          - $ref: '#/components/schemas/InlineMmsBody'
+          - $ref: '#/components/schemas/TemplateBody'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              inline: '#/components/schemas/InlineMmsBody'
+              template: '#/components/schemas/TemplateBody'
+          description: '`null` while the draft has none; sending requires it.'
+        media:
+          oneOf:
+          - $ref: '#/components/schemas/MmsMedia'
+          - type: 'null'
+          description: The media sent with the text; sending requires it.
+        shorten_links:
+          type:
+          - boolean
+          - 'null'
+          description: Whether links are shortened. Written as `null`, it's the app's
+            link shortening setting.
+      required:
+      - delivery_type
+      description: A text message sent as MMS.
+    MmsMedia:
+      type: object
+      properties:
+        url:
+          type: string
+          description: The URL devices load it from. To send, it may be up to 2000
+            characters, and an image's must end in its type's file extension.
+          minLength: 1
+        content_type:
+          enum:
+          - image/jpeg
+          - image/png
+          - image/gif
+          - text/vcard
+          - text/x-vcard
+          type: string
+          description: The media's `Content-Type`.
+        size:
+          type: integer
+          minimum: 1
+          description: The media's size in bytes. To send, a JPEG or PNG may be up
+            to 2,000,000 bytes and a GIF up to 1,024,000.
+      required:
+      - content_type
+      - size
+      - url
+      description: |-
+        The media an MMS sends. Its content type and size are as its URL serves
+        them.
+    MpnsSelector:
+      additionalProperties: false
+      description: A Windows Phone channel, or any of several, by APID.
+      properties:
+        mpns:
+          anyOf:
+          - pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+            type: string
+          - items:
+              pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+              type: string
+            minItems: 1
+            type: array
+          description: The APID, or a list of APIDs.
+      required:
+      - mpns
+      type: object
+    NamedUserSelector:
+      additionalProperties: false
+      description: Channels of a named user, or any of several.
+      properties:
+        named_user:
+          anyOf:
+          - maxLength: 128
+            minLength: 1
+            pattern: ^\S(.*\S)?$
+            type: string
+          - items:
+              maxLength: 128
+              minLength: 1
+              pattern: ^\S(.*\S)?$
+              type: string
+            minItems: 1
+            type: array
+          description: The named user's ID, or a list of IDs.
+      required:
+      - named_user
+      type: object
+    NotSelector:
+      additionalProperties: false
+      description: Matches what the selector it holds doesn't.
+      properties:
+        not:
+          description: The selector to exclude.
+          oneOf:
+          - $ref: '#/components/schemas/AndSelector'
+          - $ref: '#/components/schemas/OrSelector'
+          - $ref: '#/components/schemas/NotSelector'
+          - $ref: '#/components/schemas/TagSelector'
+          - $ref: '#/components/schemas/SegmentSelector'
+          - $ref: '#/components/schemas/NamedUserSelector'
+          - $ref: '#/components/schemas/AliasSelector'
+          - $ref: '#/components/schemas/ContactSelector'
+          - $ref: '#/components/schemas/StaticListSelector'
+          - $ref: '#/components/schemas/SubscriptionListSelector'
+          - $ref: '#/components/schemas/ChannelSelector'
+          - $ref: '#/components/schemas/IosChannelSelector'
+          - $ref: '#/components/schemas/AndroidChannelSelector'
+          - $ref: '#/components/schemas/AmazonChannelSelector'
+          - $ref: '#/components/schemas/WebChannelSelector'
+          - $ref: '#/components/schemas/OpenChannelSelector'
+          - $ref: '#/components/schemas/ApidSelector'
+          - $ref: '#/components/schemas/WnsSelector'
+          - $ref: '#/components/schemas/MpnsSelector'
+          - $ref: '#/components/schemas/DeviceTokenSelector'
+          - $ref: '#/components/schemas/SmsSenderSelector'
+          - $ref: '#/components/schemas/SmsIdSelector'
+          - $ref: '#/components/schemas/AttributeSelector'
+          - $ref: '#/components/schemas/DefaultPropertySelector'
+          - $ref: '#/components/schemas/ActivitySelector'
+      required:
+      - not
+      type: object
+    OpenChannelNotification:
+      type: object
+      properties:
+        type:
+          enum:
+          - notification
+          type: string
+        body:
+          oneOf:
+          - $ref: '#/components/schemas/InlineOpenBody'
+          - $ref: '#/components/schemas/TemplateBody'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              inline: '#/components/schemas/InlineOpenBody'
+              template: '#/components/schemas/TemplateBody'
+          description: The notification's text, written in or from a template.
+        media:
+          oneOf:
+          - $ref: '#/components/schemas/MediaUrl'
+          - type: 'null'
+          description: Media sent with the notification. To send, its URL may be up
+            to 1024 characters.
+      required:
+      - type
+      description: |-
+        A notification for one open channel. Sending requires a body, media, or
+        both.
+    OpenChannelSelector:
+      additionalProperties: false
+      description: An open channel, or any of several, by ID.
+      properties:
+        open_channel:
+          anyOf:
+          - pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+            type: string
+          - items:
+              pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+              type: string
+            minItems: 1
+            type: array
+          description: The channel ID, or a list of IDs.
+      required:
+      - open_channel
+      type: object
+    OptimalTime:
+      type: object
+      properties:
+        type:
+          enum:
+          - optimal_time
+          type: string
+        date:
+          type: string
+          format: date
+          description: The day to send on.
+      required:
+      - date
+      - type
+      description: Send on a day, at the time each user is most likely to engage.
+    OrSelector:
+      additionalProperties: false
+      description: Matches what any selector it holds matches.
+      properties:
+        or:
+          description: The selectors to combine.
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/AndSelector'
+            - $ref: '#/components/schemas/OrSelector'
+            - $ref: '#/components/schemas/NotSelector'
+            - $ref: '#/components/schemas/TagSelector'
+            - $ref: '#/components/schemas/SegmentSelector'
+            - $ref: '#/components/schemas/NamedUserSelector'
+            - $ref: '#/components/schemas/AliasSelector'
+            - $ref: '#/components/schemas/ContactSelector'
+            - $ref: '#/components/schemas/StaticListSelector'
+            - $ref: '#/components/schemas/SubscriptionListSelector'
+            - $ref: '#/components/schemas/ChannelSelector'
+            - $ref: '#/components/schemas/IosChannelSelector'
+            - $ref: '#/components/schemas/AndroidChannelSelector'
+            - $ref: '#/components/schemas/AmazonChannelSelector'
+            - $ref: '#/components/schemas/WebChannelSelector'
+            - $ref: '#/components/schemas/OpenChannelSelector'
+            - $ref: '#/components/schemas/ApidSelector'
+            - $ref: '#/components/schemas/WnsSelector'
+            - $ref: '#/components/schemas/MpnsSelector'
+            - $ref: '#/components/schemas/DeviceTokenSelector'
+            - $ref: '#/components/schemas/SmsSenderSelector'
+            - $ref: '#/components/schemas/SmsIdSelector'
+            - $ref: '#/components/schemas/AttributeSelector'
+            - $ref: '#/components/schemas/DefaultPropertySelector'
+            - $ref: '#/components/schemas/ActivitySelector'
+          type: array
+      required:
+      - or
+      type: object
+    PatchedMessageWrite:
+      type: object
+      properties:
+        name:
+          type:
+          - string
+          - 'null'
+          description: The message's name in the dashboard. Written as `null`, the
+            message has none.
+          minLength: 1
+        audience:
+          oneOf:
+          - $ref: '#/components/schemas/AllAudience'
+          - $ref: '#/components/schemas/TargetedAudience'
+          - $ref: '#/components/schemas/TestGroupAudience'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              all: '#/components/schemas/AllAudience'
+              targeted: '#/components/schemas/TargetedAudience'
+              test_group: '#/components/schemas/TestGroupAudience'
+          description: Who the message is sent to.
+        delivery:
+          oneOf:
+          - $ref: '#/components/schemas/Delivery'
+          - type: 'null'
+          description: When and how the message is delivered.
+        content:
+          oneOf:
+          - $ref: '#/components/schemas/ContentWrite'
+          - type: 'null'
+          description: What the message sends on each channel; only the channels it
+            names are changed.
+      description: |-
+        A message to create, or the parts of one to replace. A part left out
+        keeps what the message has; `audience`, `delivery` and `content` can't be
+        `null`.
+    PreferenceCenterAction:
+      type: object
+      properties:
+        type:
+          enum:
+          - preference_center
+          type: string
+        preference_center:
+          type: string
+          description: The preference center's ID (its slug).
+          minLength: 1
+      required:
+      - preference_center
+      - type
+      description: Open one of the app's preference centers.
+    PropertySelector:
+      additionalProperties: false
+      description: A `where` condition on an event or JSON attribute property.
+      properties:
+        property:
+          anyOf:
+          - pattern: \S
+            type: string
+          - items:
+              pattern: \S
+              type: string
+            minItems: 1
+            type: array
+          description: The property's name, or a list of names.
+        operator:
+          description: How to compare with `value`; `is_empty` and `not_empty` take
+            none.
+          enum:
+          - equals
+          - contains
+          - before
+          - after
+          - range
+          - greater
+          - greater_eq
+          - less
+          - less_eq
+          - is_empty
+          - not_empty
+          type: string
+        value:
+          anyOf:
+          - type: string
+          - type: integer
+          - type: number
+          - type: boolean
+          - type: 'null'
+          default: null
+          description: What to compare with. Every operator but `is_empty` and `not_empty`
+            needs it, and `compare_as` with it.
+        compare_as:
+          anyOf:
+          - enum:
+            - text
+            - number
+            - date
+            - boolean
+            type: string
+          - type: 'null'
+          default: null
+          description: 'How to compare `value`: as `text`, a `number`, a `date` or
+            a `boolean`.'
+        precision:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The unit a relative date `value` counts, e.g. `days`.
+        step_precision:
+          anyOf:
+          - enum:
+            - years
+            - months
+            - days
+            - hours
+            - minutes
+            type: string
+          - type: 'null'
+          default: null
+          description: The unit a relative date `value` counts, e.g. `days`, as `precision`
+            does.
+        match_precision:
+          anyOf:
+          - enum:
+            - day
+            - month
+            - month_day
+            - year_month
+            - year_month_day
+            - year
+            type: string
+          - type: 'null'
+          default: null
+          description: 'With `equals` on a date: the parts of the date that must match,
+            e.g. `month_day` to match the same day in any year.'
+        relative_to:
+          anyOf:
+          - enum:
+            - future
+            - past
+            type: string
+          - type: 'null'
+          default: null
+          description: Whether a relative date `value` counts back into the `past`
+            or ahead into the `future`.
+      required:
+      - property
+      - operator
+      type: object
+    PublicError:
+      type: object
+      description: An error.
+      properties:
+        ok:
+          type: boolean
+          description: Always `false`.
+        operation_id:
+          type: string
+          description: The request's `X-Request-Id`, or an ID generated for it.
+        error:
+          type: string
+          description: What went wrong.
+        error_code:
+          type: integer
+          description: The HTTP status followed by two digits naming the error, e.g.
+            `40001`; each endpoint lists its own.
+        details:
+          type: object
+          additionalProperties: {}
+          description: More about the error. For an invalid request, `path` names
+            the field at fault.
+      required:
+      - error
+      - error_code
+      - ok
+      - operation_id
+    ReadMessage:
+      oneOf:
+      - $ref: '#/components/schemas/Message'
+      - $ref: '#/components/schemas/UnsupportedMessage'
+      discriminator:
+        propertyName: api_support
+        mapping:
+          supported: '#/components/schemas/Message'
+          unsupported: '#/components/schemas/UnsupportedMessage'
+      description: A message. `api_support` says whether the API can read its settings.
+    ResumeRequest:
+      type: object
+      description: When the resumed automation stops.
+      properties:
+        end:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the automation should stop, in ISO 8601; a timestamp without
+            an offset is UTC. `null` runs it indefinitely.
+      required:
+      - end
+    ScheduledTime:
+      type: object
+      properties:
+        datetime:
+          type: string
+          format: date-time
+          description: The date and time in `timezone`, e.g. `2026-11-01T09:00:00`,
+            without an offset.
+        timezone:
+          type: string
+          description: An IANA timezone, e.g. `America/Chicago`.
+        type:
+          enum:
+          - scheduled
+          type: string
+      required:
+      - datetime
+      - timezone
+      - type
+      description: Send at a date and time in a timezone.
+    SegmentSelector:
+      additionalProperties: false
+      description: Users in a segment, or any of several, by ID.
+      properties:
+        segment:
+          anyOf:
+          - type: string
+          - items:
+              type: string
+            minItems: 1
+            type: array
+          description: The segment's ID, or a list of IDs.
+      required:
+      - segment
+      type: object
+    Selector:
+      oneOf:
+      - $ref: '#/components/schemas/AndSelector'
+      - $ref: '#/components/schemas/OrSelector'
+      - $ref: '#/components/schemas/NotSelector'
+      - $ref: '#/components/schemas/TagSelector'
+      - $ref: '#/components/schemas/SegmentSelector'
+      - $ref: '#/components/schemas/NamedUserSelector'
+      - $ref: '#/components/schemas/AliasSelector'
+      - $ref: '#/components/schemas/ContactSelector'
+      - $ref: '#/components/schemas/StaticListSelector'
+      - $ref: '#/components/schemas/SubscriptionListSelector'
+      - $ref: '#/components/schemas/ChannelSelector'
+      - $ref: '#/components/schemas/IosChannelSelector'
+      - $ref: '#/components/schemas/AndroidChannelSelector'
+      - $ref: '#/components/schemas/AmazonChannelSelector'
+      - $ref: '#/components/schemas/WebChannelSelector'
+      - $ref: '#/components/schemas/OpenChannelSelector'
+      - $ref: '#/components/schemas/ApidSelector'
+      - $ref: '#/components/schemas/WnsSelector'
+      - $ref: '#/components/schemas/MpnsSelector'
+      - $ref: '#/components/schemas/DeviceTokenSelector'
+      - $ref: '#/components/schemas/SmsSenderSelector'
+      - $ref: '#/components/schemas/SmsIdSelector'
+      - $ref: '#/components/schemas/AttributeSelector'
+      - $ref: '#/components/schemas/DefaultPropertySelector'
+      - $ref: '#/components/schemas/ActivitySelector'
+      description: 'An audience selector, as the push API takes it: an object with
+        exactly one selector key. Keys may be any case.'
+    SendNow:
+      type: object
+      properties:
+        type:
+          enum:
+          - now
+          type: string
+      required:
+      - type
+      description: Send immediately, when the message is sent from the dashboard.
+    ShareAction:
+      type: object
+      properties:
+        type:
+          enum:
+          - share
+          type: string
+        text:
+          type: string
+          description: The text to share.
+          minLength: 1
+      required:
+      - text
+      - type
+      description: Open the device's share sheet.
+    Sms:
+      type: object
+      properties:
+        delivery_type:
+          enum:
+          - sms
+          type: string
+        body:
+          oneOf:
+          - $ref: '#/components/schemas/InlineSmsBody'
+          - $ref: '#/components/schemas/TemplateBody'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              inline: '#/components/schemas/InlineSmsBody'
+              template: '#/components/schemas/TemplateBody'
+          description: '`null` while the draft has none; sending requires it.'
+        shorten_links:
+          type:
+          - boolean
+          - 'null'
+          description: Whether links are shortened. Written as `null`, it's the app's
+            link shortening setting.
+      required:
+      - delivery_type
+      description: A text message sent as SMS.
+    SmsId:
+      additionalProperties: false
+      description: 'An SMS channel: a sender and a phone number.'
+      properties:
+        sender:
+          description: The sender the app sends SMS from.
+          pattern: \S
+          type: string
+        msisdn:
+          description: The recipient's phone number, digits only with its country
+            code, e.g. `14155550123`.
+          pattern: ^[1-9][0-9]*$
+          type: string
+      required:
+      - sender
+      - msisdn
+      type: object
+    SmsIdSelector:
+      additionalProperties: false
+      description: An SMS channel, by its sender and phone number.
+      properties:
+        sms_id:
+          $ref: '#/components/schemas/SmsId'
+          description: The channel's sender and phone number.
+      required:
+      - sms_id
+      type: object
+    SmsSenderSelector:
+      additionalProperties: false
+      description: SMS channels that a sender, or any of several, sends to.
+      properties:
+        sms_sender:
+          anyOf:
+          - pattern: ^[a-zA-Z0-9 ]{1,16}$
+            type: string
+          - items:
+              pattern: ^[a-zA-Z0-9 ]{1,16}$
+              type: string
+            minItems: 1
+            type: array
+          description: The sender, or a list of senders.
+      required:
+      - sms_sender
+      type: object
+    StaticListSelector:
+      additionalProperties: false
+      description: Users on a static list, or any of several, by name.
+      properties:
+        static_list:
+          anyOf:
+          - pattern: \S
+            type: string
+          - items:
+              pattern: \S
+              type: string
+            minItems: 1
+            type: array
+          description: The list's name, or a list of names.
+      required:
+      - static_list
+      type: object
+    SubscriptionListSelector:
+      additionalProperties: false
+      description: Users subscribed to a list, or any of several, by ID.
+      properties:
+        subscription_list:
+          anyOf:
+          - pattern: \S
+            type: string
+          - items:
+              pattern: \S
+              type: string
+            minItems: 1
+            type: array
+          description: The subscription list's ID, or a list of IDs.
+      required:
+      - subscription_list
+      type: object
+    TagAction:
+      type: object
+      properties:
+        action:
+          enum:
+          - add
+          - remove
+          type: string
+          description: Whether to add the tag or remove it.
+        tag:
+          type: string
+          description: The tag's name.
+          minLength: 1
+        group:
+          type: string
+          default: device
+          description: The tag's group.
+          minLength: 1
+      required:
+      - action
+      - tag
+      description: Add a tag to, or remove one from, the channel that taps.
+    TagSelector:
+      additionalProperties: false
+      description: Channels with a tag, or any of several tags.
+      properties:
+        tag:
+          anyOf:
+          - pattern: \S
+            type: string
+          - items:
+              pattern: \S
+              type: string
+            minItems: 1
+            type: array
+          description: The tag, or a list of tags.
+        group:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The tag group the tag is in; `device` if omitted.
+        tag_class:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: An older way to name the tag's group, in place of `group`.
+      required:
+      - tag
+      type: object
+    TargetedAudience:
+      type: object
+      properties:
+        channel_conditions:
+          oneOf:
+          - $ref: '#/components/schemas/Selector'
+          - type: 'null'
+          description: Sends only to each user's channels that match this selector.
+            Only for apps with user segmentation.
+        selector:
+          allOf:
+          - $ref: '#/components/schemas/Selector'
+          description: 'Who to send to, as a push API audience selector, e.g. `{"tag":
+            "vip"}`.'
+        platforms:
+          type: array
+          items:
+            type: string
+          default: []
+          description: 'The platforms to send to: `ios`, `android`, `amazon`, `web`,
+            `email`, `sms`, or `open::<name>` for an open channel. Each needs content
+            in the message''s `content`.'
+        orchestration:
+          oneOf:
+          - $ref: '#/components/schemas/MessageOrchestration'
+          - type: 'null'
+          description: How to reach a user who has more than one channel. Only for
+            apps with user segmentation.
+        type:
+          enum:
+          - targeted
+          type: string
+      required:
+      - selector
+      - type
+      description: The users who match a selector.
+    TemplateBody:
+      type: object
+      properties:
+        type:
+          enum:
+          - template
+          type: string
+        template_id:
+          type: string
+          format: uuid
+          description: The template's ID. It must be one of the app's templates for
+            this kind of content.
+      required:
+      - template_id
+      - type
+      description: One of the app's saved content templates, used as the content.
+    TestGroupAudience:
+      type: object
+      properties:
+        channel_conditions:
+          oneOf:
+          - $ref: '#/components/schemas/Selector'
+          - type: 'null'
+          description: Sends only to each user's channels that match this selector.
+            Only for apps with user segmentation.
+        platforms:
+          type: array
+          items:
+            type: string
+          default: []
+          description: 'The platforms to send to: `ios`, `android`, `amazon`, `web`,
+            `email`, `sms`, or `open::<name>` for an open channel. Each needs content
+            in the message''s `content`.'
+        orchestration:
+          oneOf:
+          - $ref: '#/components/schemas/MessageOrchestration'
+          - type: 'null'
+          description: How to reach a user who has more than one channel. Only for
+            apps with user segmentation.
+        type:
+          enum:
+          - test_group
+          type: string
+        test_group:
+          type: string
+          description: The test group's name.
+      required:
+      - test_group
+      - type
+      description: The devices in one of the app's test groups.
+    ThrottlingRate:
+      type: object
+      properties:
+        value:
+          type:
+          - integer
+          - 'null'
+          description: The most messages to send each `unit`. To send, it must be
+            from the app's minimum (100 unless the app sets another) to 1,000,000.
+        unit:
+          enum:
+          - second
+          type: string
+      required:
+      - unit
+      description: How fast to send.
+    URLParameter:
+      type: object
+      properties:
+        key:
+          type: string
+          description: The parameter's name; sending requires one.
+        value:
+          type:
+          - string
+          - 'null'
+          description: The parameter's value.
+      required:
+      - key
+      description: A query parameter added to a message's links.
+    UnsupportedApp:
+      type: object
+      properties:
+        type:
+          enum:
+          - unsupported
+          type: string
+      required:
+      - type
+      description: |-
+        App content the API can't read, such as a silent or localized message.
+        Change it in the dashboard, or replace it by writing another.
+    UnsupportedAudience:
+      type: object
+      properties:
+        type:
+          enum:
+          - unsupported
+          type: string
+      required:
+      - type
+      description: |-
+        An audience the API can't read, such as a bulk or retargeting audience.
+
+        Change it in the dashboard, or replace it by writing another type.
+    UnsupportedEmail:
+      type: object
+      properties:
+        type:
+          enum:
+          - unsupported
+          type: string
+      required:
+      - type
+      description: |-
+        Email content the API can't read. Change it in the dashboard, or replace it
+        by writing another.
+    UnsupportedMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The message's key, as used in its URL.
+        status:
+          enum:
+          - draft
+          - active
+          - paused
+          - completed
+          - stopped
+          - converted
+          - pending
+          - scheduled
+          - sent
+          - in-progress
+          type: string
+          description: Where the message is in its life.
+        name:
+          type:
+          - string
+          - 'null'
+          description: The message's name in the dashboard.
+        created:
+          type: string
+          format: date-time
+          description: When the message was created, in UTC, e.g. `2026-03-01T09:30:00`.
+        last_updated:
+          type: string
+          format: date-time
+          description: When the message was last changed, in UTC, e.g. `2026-03-01T09:30:00`.
+        created_via:
+          enum:
+          - api
+          - dashboard
+          type: string
+          description: Whether the message was created through this API or the dashboard.
+        api_support:
+          enum:
+          - unsupported
+          type: string
+          description: Whether the API supports the message's settings. An `unsupported`
+            message has none of the settings sections and can only be changed in the
+            dashboard.
+      required:
+      - api_support
+      - created
+      - created_via
+      - id
+      - last_updated
+      - name
+      - status
+      description: |-
+        A message whose settings the API can't read. View and change it in the
+        dashboard; the API can't update it.
+    UnsupportedOpenChannelNotification:
+      type: object
+      properties:
+        type:
+          enum:
+          - unsupported
+          type: string
+      required:
+      - type
+      description: |-
+        Open channel content the API can't read. Change it in the dashboard, or
+        replace it by writing another.
+    UnsupportedSms:
+      type: object
+      properties:
+        delivery_type:
+          enum:
+          - unsupported
+          type: string
+      required:
+      - delivery_type
+      description: |-
+        Text message content the API can't read. Change it in the dashboard, or
+        replace it by writing another.
+    UnsupportedWeb:
+      type: object
+      properties:
+        type:
+          enum:
+          - unsupported
+          type: string
+      required:
+      - type
+      description: |-
+        Web content the API can't read, such as an adaptive link or tag action.
+        Change it in the dashboard, or replace it by writing another.
+    UrlAction:
+      type: object
+      properties:
+        type:
+          enum:
+          - url
+          type: string
+        url:
+          type: string
+          description: The URL to open.
+          minLength: 1
+      required:
+      - type
+      - url
+      description: Open a URL.
+    UrlRichContent:
+      type: object
+      properties:
+        type:
+          enum:
+          - url
+          type: string
+        url:
+          type: string
+          description: The page's URL.
+          minLength: 1
+      required:
+      - type
+      - url
+      description: A web page a landing page opens, in place of HTML of its own.
+    Validation:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          description: 'Whether the message can be sent: `true` when no issue is an
+            `error`.'
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+          description: Everything found, errors and warnings.
+      required:
+      - issues
+      - valid
+      description: Whether a message can be sent as it is, and why not.
+    ValidationResponse:
+      type: object
+      description: Whether a message can be sent as it is.
+      properties:
+        ok:
+          type: boolean
+          description: Always `true`.
+        operation_id:
+          type: string
+          description: The request's `X-Request-Id`, or an ID generated for it.
+        validation:
+          allOf:
+          - $ref: '#/components/schemas/Validation'
+          description: What was found.
+      required:
+      - ok
+      - operation_id
+      - validation
+    Web:
+      type: object
+      properties:
+        type:
+          enum:
+          - notification
+          type: string
+        body:
+          oneOf:
+          - $ref: '#/components/schemas/InlineWebBody'
+          - $ref: '#/components/schemas/TemplateBody'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              inline: '#/components/schemas/InlineWebBody'
+              template: '#/components/schemas/TemplateBody'
+          description: '`null` while the draft has none; sending requires it.'
+        action:
+          oneOf:
+          - $ref: '#/components/schemas/HomePageAction'
+          - $ref: '#/components/schemas/UrlAction'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              home_page: '#/components/schemas/HomePageAction'
+              url: '#/components/schemas/UrlAction'
+          description: What clicking the notification does. Not allowed with a `template`
+            body.
+        icon:
+          oneOf:
+          - $ref: '#/components/schemas/MediaUrl'
+          - type: 'null'
+          description: The icon shown in the notification; it needs an `https` URL
+            to send.
+        media:
+          oneOf:
+          - $ref: '#/components/schemas/MediaUrl'
+          - type: 'null'
+          description: An image shown in the notification.
+        buttons:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/WebButton'
+          description: Buttons shown on the notification, each with its own label.
+          maxItems: 2
+          minItems: 1
+      required:
+      - type
+      description: A web push notification.
+    WebButton:
+      type: object
+      properties:
+        label:
+          type: string
+          description: The button's text.
+          maxLength: 20
+          minLength: 1
+        action:
+          oneOf:
+          - $ref: '#/components/schemas/HomePageAction'
+          - $ref: '#/components/schemas/DismissAction'
+          - $ref: '#/components/schemas/UrlAction'
+          - type: 'null'
+          discriminator:
+            propertyName: type
+            mapping:
+              home_page: '#/components/schemas/HomePageAction'
+              dismiss: '#/components/schemas/DismissAction'
+              url: '#/components/schemas/UrlAction'
+          description: What clicking the button does. Written as `null`, it opens
+            the website's home page.
+      required:
+      - label
+      description: A button on a web notification.
+    WebChannelSelector:
+      additionalProperties: false
+      description: A web channel, or any of several, by ID.
+      properties:
+        web_channel:
+          anyOf:
+          - pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+            type: string
+          - items:
+              pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+              type: string
+            minItems: 1
+            type: array
+          description: The channel ID, or a list of IDs.
+      required:
+      - web_channel
+      type: object
+    WhereAnd:
+      additionalProperties: false
+      description: Matches what every condition it holds matches.
+      properties:
+        and:
+          description: The conditions to combine.
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/WhereAnd'
+            - $ref: '#/components/schemas/WhereOr'
+            - $ref: '#/components/schemas/WhereNot'
+            - $ref: '#/components/schemas/PropertySelector'
+          type: array
+      required:
+      - and
+      type: object
+    WhereNot:
+      additionalProperties: false
+      description: Matches what the condition it holds doesn't.
+      properties:
+        not:
+          description: The condition to exclude.
+          oneOf:
+          - $ref: '#/components/schemas/WhereAnd'
+          - $ref: '#/components/schemas/WhereOr'
+          - $ref: '#/components/schemas/WhereNot'
+          - $ref: '#/components/schemas/PropertySelector'
+      required:
+      - not
+      type: object
+    WhereOr:
+      additionalProperties: false
+      description: Matches what any condition it holds matches.
+      properties:
+        or:
+          description: The conditions to combine.
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/WhereAnd'
+            - $ref: '#/components/schemas/WhereOr'
+            - $ref: '#/components/schemas/WhereNot'
+            - $ref: '#/components/schemas/PropertySelector'
+          type: array
+      required:
+      - or
+      type: object
+    WnsSelector:
+      additionalProperties: false
+      description: A Windows channel, or any of several, by APID.
+      properties:
+        wns:
+          anyOf:
+          - pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+            type: string
+          - items:
+              pattern: ^[a-fA-F0-9]{8}-([a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$
+              type: string
+            minItems: 1
+            type: array
+          description: The APID, or a list of APIDs.
+      required:
+      - wns
+      type: object
+    ZonedDateTime:
+      type: object
+      properties:
+        datetime:
+          type: string
+          format: date-time
+          description: The date and time in `timezone`, e.g. `2026-11-01T09:00:00`,
+            without an offset.
+        timezone:
+          type: string
+          description: An IANA timezone, e.g. `America/Chicago`.
+      required:
+      - datetime
+      - timezone
+      description: A date and time in a timezone.
+    Cadence:
+      type: object
+      properties:
+        value:
+          type:
+          - integer
+          - 'null'
+          description: How many units apart.
+        unit:
+          enum:
+          - hours
+          - days
+          - weeks
+          - months
+          - years
+          type: string
+          description: The unit `value` counts.
+        days_of_week:
+          type:
+          - array
+          - 'null'
+          items:
+            type: integer
+          description: 'For `weeks`: the days to send on, from `0` (Sunday) to `6`
+            (Saturday).'
+      required:
+      - unit
+      description: 'How often to repeat: every `value` `unit`s.'
+    CustomKeyValuePair:
+      type: object
+      properties:
+        key:
+          type:
+          - string
+          - 'null'
+          description: The key; sending requires one.
+        value:
+          oneOf:
+          - {}
+          - type: 'null'
+          description: Any JSON value.
+        platform:
+          type: string
+          description: The platform to send it to, e.g. `ios`; `all` for every platform,
+            or `all-app` for every app platform.
+      required:
+      - platform
+      description: A key-value pair sent with a notification, for the app or website
+        to use.
+    DateExclusion:
+      type: object
+      properties:
+        type:
+          enum:
+          - date
+          type: string
+        date:
+          type: string
+          description: The day, e.g. `2026-12-25`.
+      required:
+      - date
+      - type
+      description: Skip a day.
+    DayOfWeekExclusion:
+      type: object
+      properties:
+        type:
+          enum:
+          - day_of_week
+          type: string
+        days:
+          type: array
+          items:
+            type: integer
+          description: The days, from `0` (Sunday) to `6` (Saturday).
+      required:
+      - days
+      - type
+      description: Skip days of the week.
+    DurationExpiry:
+      type: object
+      properties:
+        type:
+          enum:
+          - duration
+          type: string
+        duration:
+          type:
+          - integer
+          - 'null'
+          description: In seconds.
+      required:
+      - type
+      description: Stop trying to deliver some time after sending.
+    KeyValue:
+      type: object
+      properties:
+        key:
+          type: string
+          description: The key.
+        value:
+          type: string
+          description: Its value.
+      required:
+      - key
+      - value
+      description: A key and its value.
+    Throttling:
+      type: object
+      properties:
+        rate:
+          allOf:
+          - $ref: '#/components/schemas/ThrottlingRate'
+          description: How fast to send.
+      required:
+      - rate
+      description: Limits how fast the message is sent.
+    TimeExclusion:
+      type: object
+      properties:
+        type:
+          enum:
+          - time
+          type: string
+        start_time:
+          type: string
+          description: When to start skipping, e.g. `22:00:00`.
+        end_time:
+          type: string
+          description: When to stop skipping, e.g. `06:00:00`; may be the next day.
+      required:
+      - end_time
+      - start_time
+      - type
+      description: Skip a time of day.
+  securitySchemes:
+    appToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: An OAuth access token for one app, from Airship's token endpoint
+        with the `client_credentials` grant and `sub=app:<app key>`, using OAuth client
+        credentials created in the dashboard. It needs the scopes each operation lists.
+servers:
+- url: https://go.airship.com
+  description: North America
+- url: https://go.airship.eu
+  description: Europe

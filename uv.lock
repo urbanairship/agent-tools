@@ -4,21 +4,23 @@ requires-python = ">=3.10"
 
 [[package]]
 name = "agent-tools"
-version = "1.1.1"
+version = "1.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastmcp" },
     { name = "httpx" },
     { name = "pydantic" },
     { name = "python-pptx" },
+    { name = "pyyaml" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "fastmcp", specifier = ">=3.4.2" },
+    { name = "fastmcp", specifier = ">=3.4.2,<4.0.0" },
     { name = "httpx", specifier = ">=0.24.0" },
     { name = "pydantic", specifier = ">=2.0.0" },
     { name = "python-pptx", specifier = ">=0.6.21" },
+    { name = "pyyaml", specifier = ">=6.0.0,<7.0.0" },
 ]
 
 [[package]]

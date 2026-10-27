@@ -25,6 +25,7 @@ from fastmcp.server.middleware.error_handling import ErrorHandlingMiddleware
 
 # Import tool modules
 from tools import api as api_tools
+from tools import openapi
 from tools.build import (
     check_xcode_mcp_available,
     get_xcode_mcp_command,
@@ -192,6 +193,8 @@ mcp = FastMCP(
     - "lookup channel", "find device" → `lookup_channel()`
     - "pause/resume/start/publish an in-app automation or scene" →
       `pause_in_app_automation()`, `resume_in_app_automation()`, `start_in_app_automation()`
+    - "draft/edit/check a message in the composer" → `create_message()`, `update_message()`,
+      `validate_message()`; see get_skill("messages") first
     - "build", "verify" → `verify_build()`
     - unclear/generic request → `start()`
 
@@ -213,6 +216,13 @@ mcp = FastMCP(
     - `pause_in_app_automation` - Pause an active automation
     - `resume_in_app_automation` - Resume a stopped automation, with an end time or null to run indefinitely
     - `start_in_app_automation` - Publish a draft automation
+
+    ### Messages
+    Draft messages in the dashboard's composer; they're sent from the dashboard.
+    Requires the Messages (`msg`) OAuth scope. Confirm with the user before writing.
+    - `list_messages` / `get_message` - Read the app's messages
+    - `create_message` / `update_message` - Write a draft
+    - `validate_message` / `validate_new_message` - List what stops a draft being sent
 
     ### Build & Verification
     Build projects and verify Airship integration.
@@ -256,6 +266,9 @@ mcp.add_middleware(ErrorHandlingMiddleware(
     include_traceback=False,
     transform_errors=True,
 ))
+
+# The messages API's tools, generated from its OpenAPI schema.
+mcp.add_provider(openapi.messages_provider())
 
 
 # =============================================================================
