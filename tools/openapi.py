@@ -8,15 +8,18 @@ editing it here.
 Generated tools send requests through the server's authenticated client
 (`tools.api.client`), so they share its OAuth token and its refreshes. Their
 results add the response's `ETag` and dashboard URL, and error responses are
-returned with the same suggestions the hand-written tools give.
+returned with suggestions for each error code.
 """
 
+import copy
 import json
+import re
 from collections.abc import Mapping, Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional
+from urllib.parse import urlparse
 
 import httpx
 import yaml
@@ -31,31 +34,68 @@ from .errors import transform_public_api_error
 
 SPEC_PATH = Path(__file__).parent.parent / "resources" / "api" / "public-openapi.yaml"
 
-# The operations exposed as tools; the in-app automation operations in the same
-# schema have hand-written tools in `tools.api`.
-_MESSAGES_PATHS = r"^/api/messages/"
+# The paths whose operations become tools.
+_TOOL_PATHS = r"^/api/(messages|in-app-automations)/"
+# A path item's other keys, e.g. `parameters`, aren't operations.
+_HTTP_METHODS = frozenset({"get", "put", "post", "delete", "options", "head", "patch", "trace"})
+
+_UNEXPECTED_ERROR = "Airship hit an unexpected error. Retry later, or contact Airship support with the operation_id."
+
+
+def _missing_scope(scope_name: str) -> str:
+    return (
+        "The OAuth token was refused; `message` gives the reason when there is one. "
+        f"For `Missing required scope`, enable {scope_name} on the credential in the "
+        "dashboard (Settings > OAuth > edit the credential); if the scope isn't listed, "
+        "contact your Airship account manager. Otherwise check AIRSHIP_APP_KEY, "
+        "AIRSHIP_CLIENT_ID, and AIRSHIP_CLIENT_SECRET. Then restart the MCP client."
+    )
+
 
 _MESSAGES_SUGGESTIONS: Dict[int, str] = {
     40000: "Check `details.path` for the field at fault and fix the request body.",
     40010: "The app can't send to that platform or open channel; leave it out of `audience.platforms`.",
-    40101: (
-        "The OAuth token was refused; `message` gives the reason when there is one. "
-        "For `Missing required scope`, enable Messages (`msg`) on the credential in the "
-        "dashboard (Settings > OAuth > edit the credential). Otherwise check AIRSHIP_APP_KEY, "
-        "AIRSHIP_CLIENT_ID, and AIRSHIP_CLIENT_SECRET. Then restart the MCP client."
-    ),
+    40101: _missing_scope("Messages (`msg`)"),
     40401: "Check the message key, and that it belongs to a message in this app.",
     40910: "Only a draft can be changed. Sent and scheduled messages are managed in the dashboard.",
     40911: "The API can't read this message's settings. Change it in the dashboard instead.",
     40912: "The app's account restricts messages to user groups, so messages can't be created through the API. Create it in the dashboard.",
     40913: "The message uses external data feeds, so its delivery can't be changed through the API. Leave `delivery` out of the update, or change it in the dashboard.",
     41210: "The message changed since it was read. Get it again, reapply the change to what's there now, and update with its new `etag` as `If-Match`.",
-    50000: "Airship hit an unexpected error. Retry later, or contact Airship support with the operation_id.",
+    50000: _UNEXPECTED_ERROR,
 }
 
-# Writes change a customer's messages; the tool says so where the agent will read it.
-_CONFIRM_NOTE = "\n\nThis changes the app's messages: confirm with the user before calling."
-_WRITE_TOOLS = frozenset({"create_message", "update_message"})
+# The in-app automations API's 409 codes mean something different for each action.
+_IN_APP_AUTOMATION_SUGGESTIONS: Dict[int, str] = {
+    40000: "Check `details` for the field at fault. `end` must be a future ISO 8601 timestamp with a UTC offset, e.g. 2026-12-31T23:59:59-08:00, or null to run indefinitely.",
+    40101: _missing_scope("In-App Automations"),
+    40401: "Check the key, and that it belongs to an in-app automation or scene in this app.",
+    40910: "This automation is part of a journey. Pause, resume, or publish it from its journey map in the dashboard instead.",
+    50000: _UNEXPECTED_ERROR,
+}
+_PAUSE_SUGGESTIONS = {
+    **_IN_APP_AUTOMATION_SUGGESTIONS,
+    40911: "Only an active or pending automation can be paused. Check its current status.",
+}
+_RESUME_SUGGESTIONS = {
+    **_IN_APP_AUTOMATION_SUGGESTIONS,
+    40912: "Only a stopped automation can be resumed. Check its current status.",
+    40913: "Archived automations can't be resumed. Unarchive it in the dashboard first.",
+    40914: "The app is at its limit of active in-app automations. Pause another automation before resuming this one.",
+}
+_START_SUGGESTIONS = {
+    **_IN_APP_AUTOMATION_SUGGESTIONS,
+    40915: "Only a draft can be started. To restart a stopped automation, resume it instead.",
+    40916: "Archived automations can't be started. Unarchive it in the dashboard first.",
+    40917: "The app is at its limit of active in-app automations. Pause another automation before starting this one.",
+}
+
+_MESSAGES_WRITE_NOTE = "This changes the app's messages: confirm with the user before calling."
+_AUTOMATION_NOTE = (
+    "This changes what users see: confirm with the user before calling. Automations that "
+    "are part of a journey are refused (error_code 40910); those are managed from the "
+    'journey map. See get_skill("in-app-automations") for the full workflow.'
+)
 
 
 @dataclass(frozen=True)
@@ -72,20 +112,129 @@ class _BodyArgument:
     required: bool
 
 
-_BODY_ARGUMENTS: Dict[str, _BodyArgument] = {
-    "validate_new_message": _BodyArgument(
-        "message",
-        "The message to check, as `create_message` takes it: any of `name`, "
-        "`audience`, `delivery` and `content`.",
-        required=True,
+@dataclass(frozen=True)
+class _ToolSettings:
+    """How a generated tool differs from what the schema alone gives."""
+
+    suggestions: Mapping[int, str]
+    note: str = ""
+    # Takes an automation in any form a user has it, in place of the schema's `ref`.
+    automation_argument: bool = False
+    body: Optional[_BodyArgument] = None
+
+
+# One entry per operation under `_TOOL_PATHS`; `openapi_provider` refuses to start otherwise.
+_TOOLS: Dict[str, _ToolSettings] = {
+    "list_messages": _ToolSettings(_MESSAGES_SUGGESTIONS),
+    "get_message": _ToolSettings(_MESSAGES_SUGGESTIONS),
+    "create_message": _ToolSettings(_MESSAGES_SUGGESTIONS, _MESSAGES_WRITE_NOTE),
+    "update_message": _ToolSettings(_MESSAGES_SUGGESTIONS, _MESSAGES_WRITE_NOTE),
+    "validate_message": _ToolSettings(
+        _MESSAGES_SUGGESTIONS,
+        body=_BodyArgument(
+            "changes",
+            "Sections to check in place of the stored ones, as `update_message` takes "
+            "them. Leave it out to check the draft as it is.",
+            required=False,
+        ),
     ),
-    "validate_message": _BodyArgument(
-        "changes",
-        "Sections to check in place of the stored ones, as `update_message` takes "
-        "them. Leave it out to check the draft as it is.",
-        required=False,
+    "validate_new_message": _ToolSettings(
+        _MESSAGES_SUGGESTIONS,
+        body=_BodyArgument(
+            "message",
+            "The message to check, as `create_message` takes it: any of `name`, "
+            "`audience`, `delivery` and `content`.",
+            required=True,
+        ),
+    ),
+    "pause_in_app_automation": _ToolSettings(
+        _PAUSE_SUGGESTIONS, _AUTOMATION_NOTE, automation_argument=True
+    ),
+    "resume_in_app_automation": _ToolSettings(
+        _RESUME_SUGGESTIONS,
+        f"{_AUTOMATION_NOTE} Ask when it should stop rather than assuming it should run "
+        "indefinitely; send `end` with the user's UTC offset.",
+        automation_argument=True,
+    ),
+    "start_in_app_automation": _ToolSettings(
+        _START_SUGGESTIONS, _AUTOMATION_NOTE, automation_argument=True
     ),
 }
+
+# -----------------------------------------------------------------------------
+# In-app automation references
+# -----------------------------------------------------------------------------
+
+_COMPOSER_KEY_LENGTH = 22
+_COMPOSER_REF_PREFIX = "composer:"
+# Dashboard composer paths end `/composer/<type>/<key>/`.
+_DASHBOARD_COMPOSER_TYPES = ("in-app-automation", "scene")
+
+_AUTOMATION_PARAMETER = {
+    "type": "string",
+    "description": (
+        "The automation's 22-character key, `composer:<key>`, or its dashboard URL "
+        "(…/composer/in-app-automation/<key>/ or …/composer/scene/<key>/)."
+    ),
+}
+
+
+def _is_composer_key(value: str) -> bool:
+    return len(value) == _COMPOSER_KEY_LENGTH and all(
+        c.isascii() and (c.isalnum() or c in "-_") for c in value
+    )
+
+
+def automation_ref(automation: str) -> Optional[str]:
+    """Return the API reference for an in-app automation or scene, or None if unrecognized.
+
+    Accepts the forms a user is likely to have: the 22-character composer key, a
+    `composer:<key>` reference, or the automation's dashboard URL, e.g.
+    `https://go.airship.com/apps/<app_key>/composer/in-app-automation/<key>/`
+    gives `composer:<key>`.
+
+    Args:
+        automation: The key, reference, or dashboard URL
+
+    Returns:
+        The `composer:<key>` reference for the API path, or None
+    """
+    value = automation.strip()
+    if value.startswith(_COMPOSER_REF_PREFIX):
+        key: Optional[str] = value[len(_COMPOSER_REF_PREFIX):]
+    elif "://" in value:
+        segments = [segment for segment in urlparse(value).path.split("/") if segment]
+        key = None
+        for index in range(len(segments) - 2):
+            if (
+                segments[index] == "composer"
+                and segments[index + 1] in _DASHBOARD_COMPOSER_TYPES
+            ):
+                key = segments[index + 2]
+                break
+    else:
+        key = value
+
+    if key is None or not _is_composer_key(key):
+        return None
+    return f"{_COMPOSER_REF_PREFIX}{key}"
+
+
+def _with_automation_argument(parameters: Dict[str, Any]) -> Dict[str, Any]:
+    """Return a tool's input schema with `automation` in place of `ref`."""
+    replaced = copy.deepcopy(parameters)
+    properties = replaced.setdefault("properties", {})
+    properties.pop("ref", None)
+    replaced["properties"] = {"automation": _AUTOMATION_PARAMETER, **properties}
+    replaced["required"] = ["automation"] + [
+        name for name in replaced.get("required", []) if name != "ref"
+    ]
+    return replaced
+
+
+# -----------------------------------------------------------------------------
+# Generated tools
+# -----------------------------------------------------------------------------
 
 _last_response: ContextVar[Optional[httpx.Response]] = ContextVar(
     "openapi_last_response", default=None
@@ -131,10 +280,11 @@ def _body_names(generated: Tool) -> frozenset[str]:
     )
 
 
-def _with_body_argument(generated: Tool, body: _BodyArgument) -> Dict[str, Any]:
+def _with_body_argument(
+    generated: Tool, parameters: Dict[str, Any], body: _BodyArgument
+) -> Dict[str, Any]:
     """Return a tool's input schema with one object argument in place of its body."""
     body_names = _body_names(generated)
-    parameters = generated.parameters
     properties = {
         name: schema
         for name, schema in parameters.get("properties", {}).items()
@@ -263,28 +413,30 @@ class _OpenApiTool(Tool):
     """A generated tool whose results carry response headers and error suggestions."""
 
     _generated: Tool = PrivateAttr()
-    _suggestions: Mapping[int, str] = PrivateAttr()
+    _settings: _ToolSettings = PrivateAttr()
 
     @classmethod
-    def wrapping(cls, generated: Tool, suggestions: Mapping[int, str]) -> "_OpenApiTool":
+    def wrapping(cls, generated: Tool, settings: _ToolSettings) -> "_OpenApiTool":
         description = generated.description or ""
-        if generated.name in _WRITE_TOOLS:
-            description += _CONFIRM_NOTE
-        body = _BODY_ARGUMENTS.get(generated.name)
+        if settings.note:
+            description = f"{description}\n\n{settings.note}"
+        parameters = generated.parameters
+        if settings.automation_argument:
+            parameters = _with_automation_argument(parameters)
+        if settings.body is not None:
+            parameters = _with_body_argument(generated, parameters, settings.body)
         tool = cls(
             name=generated.name,
             title=generated.title,
             description=description,
-            parameters=generated.parameters
-            if body is None
-            else _with_body_argument(generated, body),
+            parameters=parameters,
             annotations=generated.annotations,
             tags=generated.tags,
             # Results add headers to the schema's body, so they aren't checked against it.
             output_schema=None,
         )
         tool._generated = generated
-        tool._suggestions = suggestions
+        tool._settings = settings
         return tool
 
     def _missing(self, arguments: Mapping[str, Any]) -> list[str]:
@@ -323,10 +475,21 @@ class _OpenApiTool(Tool):
         # parameter would be sent as its `{placeholder}`. The API checks everything else.
         if missing := self._missing(arguments):
             return ToolResult(structured_content=_missing_arguments(missing))
-        if (body := _BODY_ARGUMENTS.get(self.name)) is not None:
-            arguments, error = _unpack_body(self._generated, body, arguments)
+
+        arguments = dict(arguments)
+        extras: Dict[str, Any] = {}
+        if self._settings.automation_argument:
+            automation = arguments.pop("automation")
+            ref = automation_ref(automation) if isinstance(automation, str) else None
+            if ref is None:
+                return ToolResult(structured_content=_unrecognized_automation(automation))
+            arguments["ref"] = ref
+            extras["automation"] = ref
+        if self._settings.body is not None:
+            arguments, error = _unpack_body(self._generated, self._settings.body, arguments)
             if error is not None:
                 return ToolResult(structured_content=error)
+
         _last_response.set(None)
         _body_fill.set(_body_fill_for(self._generated, arguments))
         try:
@@ -336,22 +499,22 @@ class _OpenApiTool(Tool):
             # response only in its message; the recorded one has the body.
             response = _last_response.get()
             if response is None and isinstance(e.__cause__, httpx.RequestError):
-                return ToolResult(structured_content=self._request_failed(e.__cause__))
+                return ToolResult(structured_content={**self._request_failed(e.__cause__), **extras})
             if response is None or response.is_success:
                 raise
-            return ToolResult(
-                structured_content=transform_public_api_error(response, self._suggestions)
-            )
+            error = transform_public_api_error(response, self._settings.suggestions)
+            return ToolResult(structured_content={**error, **extras})
 
-        body = result.structured_content or {}
         response = _last_response.get()
-        if response is None:
-            return ToolResult(structured_content=body)
-        extras: Dict[str, Any] = {}
-        if etag := response.headers.get("ETag"):
-            extras["etag"] = etag
-        if dashboard_url := response.links.get("alternate", {}).get("url"):
-            extras["dashboard_url"] = dashboard_url
+        if result.structured_content is None and response is not None and response.content:
+            # A 2xx means the change was applied, so retrying would act on the new state.
+            return ToolResult(structured_content={**_unreadable_response(response), **extras})
+        body = result.structured_content or {}
+        if response is not None:
+            if etag := response.headers.get("ETag"):
+                extras["etag"] = etag
+            if dashboard_url := response.links.get("alternate", {}).get("url"):
+                extras["dashboard_url"] = dashboard_url
         return ToolResult(structured_content={**body, **extras})
 
 
@@ -365,16 +528,39 @@ def _missing_arguments(names: Sequence[str]) -> Dict[str, Any]:
     }
 
 
+def _unreadable_response(response: httpx.Response) -> Dict[str, Any]:
+    return {
+        "status": "error",
+        "error": "invalid_response",
+        "message": "Airship accepted the request but returned an unreadable response.",
+        "suggestion": "Check the result in the dashboard before retrying.",
+        "http_status": response.status_code,
+        "response_text": response.text,
+    }
+
+
+def _unrecognized_automation(automation: object) -> Dict[str, Any]:
+    return {
+        "status": "error",
+        "error": "invalid_automation",
+        "message": f"Not a recognizable in-app automation: {automation!r}",
+        "suggestion": (
+            "Pass the 22-character key, `composer:<key>`, or the dashboard URL of the "
+            "in-app automation or scene (…/composer/in-app-automation/<key>/ or "
+            "…/composer/scene/<key>/)."
+        ),
+    }
+
+
 class _WrapTools(Transform):
     """Wraps each generated tool once, keeping the wrapper for later lookups."""
 
-    def __init__(self, suggestions: Mapping[int, str]) -> None:
-        self._suggestions = suggestions
+    def __init__(self) -> None:
         self._wrapped: Dict[str, _OpenApiTool] = {}
 
     def _wrap(self, tool: Tool) -> _OpenApiTool:
         if tool.name not in self._wrapped:
-            self._wrapped[tool.name] = _OpenApiTool.wrapping(tool, self._suggestions)
+            self._wrapped[tool.name] = _OpenApiTool.wrapping(tool, _TOOLS[tool.name])
         return self._wrapped[tool.name]
 
     async def list_tools(self, tools: Sequence[Tool]) -> Sequence[Tool]:
@@ -393,19 +579,43 @@ def load_spec() -> Dict[str, Any]:
         return yaml.safe_load(spec)
 
 
-def messages_provider() -> OpenAPIProvider:
-    """Return a provider of the messages API's tools, one per operation.
+def _tool_operations(spec: Mapping[str, Any]) -> set[str]:
+    """Return the operation IDs of the schema operations that become tools."""
+    return {
+        operation["operationId"]
+        for path, item in spec.get("paths", {}).items()
+        if re.match(_TOOL_PATHS, path)
+        for method, operation in item.items()
+        if method in _HTTP_METHODS
+    }
+
+
+def openapi_provider() -> OpenAPIProvider:
+    """Return a provider of the public API's tools, one per operation.
 
     Tools are named by the schema's operation IDs, e.g. `create_message`.
+
+    Raises:
+        ValueError: If the schema's operations and `_TOOLS` differ. A tool missing
+            from `_TOOLS` would otherwise drop every generated tool from the listing,
+            with only a logged warning.
     """
+    spec = load_spec()
+    operations = _tool_operations(spec)
+    if operations != _TOOLS.keys():
+        raise ValueError(
+            "The public API schema's operations don't match `_TOOLS`: "
+            f"missing {sorted(operations - _TOOLS.keys())}, "
+            f"not in the schema {sorted(_TOOLS.keys() - operations)}."
+        )
     provider = OpenAPIProvider(
-        openapi_spec=load_spec(),
+        openapi_spec=spec,
         client=_ServerClient(),
         route_maps=[
-            RouteMap(methods="*", pattern=_MESSAGES_PATHS, mcp_type=MCPType.TOOL),
+            RouteMap(methods="*", pattern=_TOOL_PATHS, mcp_type=MCPType.TOOL),
             RouteMap(mcp_type=MCPType.EXCLUDE),
         ],
         validate_output=False,
     )
-    provider.add_transform(_WrapTools(_MESSAGES_SUGGESTIONS))
+    provider.add_transform(_WrapTools())
     return provider

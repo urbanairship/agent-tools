@@ -28,11 +28,8 @@ Call cleanup() on shutdown to close the client and cancel the refresh task.
 #   POST   /api/segments                      -> create_segment
 #   DELETE /api/segments/{segment_id}         -> delete_segment
 #   GET    /api/named_users/{named_user_id}   -> lookup_named_user
-#   POST   /api/in-app-automations/{ref}/pause  -> pause_in_app_automation
-#   POST   /api/in-app-automations/{ref}/resume -> resume_in_app_automation
-#   POST   /api/in-app-automations/{ref}/start  -> start_in_app_automation
-#   /api/messages/composer/...           -> generated from the OpenAPI schema
-#                                           (tools/openapi.py)
+#   /api/in-app-automations/...          -> generated from the OpenAPI schema
+#   /api/messages/composer/...              (tools/openapi.py)
 #
 # NOT YET IMPLEMENTED (candidates for future phases):
 #   POST   /api/schedules                     -> scheduled push
@@ -77,12 +74,11 @@ import asyncio
 import os
 import sys
 import httpx
-from typing import Dict, Any, Literal, Optional
-from urllib.parse import urlparse
+from typing import Dict, Any, Optional
 from pydantic import ValidationError
 from .auth import AirshipAuth
 from .validators import PushToTagPayload, PushToChannelPayload, MessageCenterPayload, transform_validation_error
-from .errors import transform_api_error, transform_public_api_error
+from .errors import transform_api_error
 
 
 # Globals — populated by init_oauth() at server startup.
@@ -981,172 +977,3 @@ async def validate_push_payload(
             "message": f"Validation request failed: {str(e)}",
             "payload": payload
         }
-
-
-# =============================================================================
-# In-App Automations (in-app automations and scenes)
-# =============================================================================
-
-_COMPOSER_KEY_LENGTH = 22
-_COMPOSER_REF_PREFIX = "composer:"
-# Dashboard composer paths end `/composer/<type>/<key>/`.
-_DASHBOARD_COMPOSER_TYPES = ("in-app-automation", "scene")
-
-_IN_APP_AUTOMATION_SUGGESTIONS: Dict[int, str] = {
-    40000: "Check `details` for the field at fault. `end` must be a future ISO 8601 timestamp with a UTC offset, e.g. 2026-12-31T23:59:59-08:00, or null to run indefinitely.",
-    40101: (
-        "The OAuth token was refused; `message` gives the reason when there is one. "
-        "For `Missing required scope`, enable In-App Automations on the credential in the "
-        "dashboard (Settings > OAuth > edit the credential); if the scope isn't listed, "
-        "contact your Airship account manager. Otherwise check AIRSHIP_APP_KEY, "
-        "AIRSHIP_CLIENT_ID, and AIRSHIP_CLIENT_SECRET. Then restart the MCP client."
-    ),
-    40401: "Check the key, and that it belongs to an in-app automation or scene in this app.",
-    40910: "This automation is part of a journey. Pause, resume, or publish it from its journey map in the dashboard instead.",
-    40911: "Only an active or pending automation can be paused. Check its current status.",
-    40912: "Only a stopped automation can be resumed. Check its current status.",
-    40913: "Archived automations can't be resumed. Unarchive it in the dashboard first.",
-    40914: "The app is at its limit of active in-app automations. Pause another automation before resuming this one.",
-    40915: "Only a draft can be started. To restart a stopped automation, resume it instead.",
-    40916: "Archived automations can't be started. Unarchive it in the dashboard first.",
-    40917: "The app is at its limit of active in-app automations. Pause another automation before starting this one.",
-    50000: "Airship hit an unexpected error. Retry later, or contact Airship support with the operation_id.",
-}
-
-_ACTION_STATUSES = {"pause": "paused", "resume": "resumed", "start": "started"}
-
-
-def _is_composer_key(value: str) -> bool:
-    return len(value) == _COMPOSER_KEY_LENGTH and all(
-        c.isascii() and (c.isalnum() or c in "-_") for c in value
-    )
-
-
-def automation_ref(automation: str) -> Optional[str]:
-    """Return the API reference for an in-app automation or scene, or None if unrecognized.
-
-    Accepts the forms a user is likely to have: the 22-character composer key, a
-    `composer:<key>` reference, or the automation's dashboard URL, e.g.
-    `https://go.airship.com/apps/<app_key>/composer/in-app-automation/<key>/`
-    gives `composer:<key>`.
-
-    Args:
-        automation: The key, reference, or dashboard URL
-
-    Returns:
-        The `composer:<key>` reference for the API path, or None
-    """
-    value = automation.strip()
-    if value.startswith(_COMPOSER_REF_PREFIX):
-        key: Optional[str] = value[len(_COMPOSER_REF_PREFIX):]
-    elif "://" in value:
-        segments = [segment for segment in urlparse(value).path.split("/") if segment]
-        key = None
-        for index in range(len(segments) - 2):
-            if (
-                segments[index] == "composer"
-                and segments[index + 1] in _DASHBOARD_COMPOSER_TYPES
-            ):
-                key = segments[index + 2]
-                break
-    else:
-        key = value
-
-    if key is None or not _is_composer_key(key):
-        return None
-    return f"{_COMPOSER_REF_PREFIX}{key}"
-
-
-async def _act_on_in_app_automation(
-    action: Literal["pause", "resume", "start"],
-    automation: str,
-    body: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
-    if client is None:
-        return _not_ready()
-
-    ref = automation_ref(automation)
-    if ref is None:
-        return {
-            "status": "error",
-            "error": "invalid_automation",
-            "message": f"Not a recognizable in-app automation: {automation!r}",
-            "suggestion": (
-                "Pass the 22-character key, `composer:<key>`, or the dashboard URL of the "
-                "in-app automation or scene (…/composer/in-app-automation/<key>/ or "
-                "…/composer/scene/<key>/)."
-            ),
-        }
-
-    try:
-        response = await client.post(f"/api/in-app-automations/{ref}/{action}", json=body)
-    except httpx.HTTPError as e:
-        return {"status": "error", "error": "request_failed", "message": str(e), "automation": ref}
-
-    if not response.is_success:
-        error_response = transform_public_api_error(response, _IN_APP_AUTOMATION_SUGGESTIONS)
-        error_response["automation"] = ref
-        return error_response
-
-    try:
-        data = response.json()
-    except ValueError:
-        data = None
-    if not isinstance(data, dict):
-        # A 2xx means the action was applied, so retrying would act on the new state.
-        return {
-            "status": "error",
-            "error": "invalid_response",
-            "message": f"Airship accepted the {action} but returned an unreadable response.",
-            "suggestion": "Check the automation's status in the dashboard before retrying.",
-            "http_status": response.status_code,
-            "response_text": response.text,
-            "automation": ref,
-        }
-    return {
-        "status": _ACTION_STATUSES[action],
-        "operation_id": data.get("operation_id"),
-        "in_app_automation": data.get("in_app_automation"),
-        "dashboard_url": response.links.get("alternate", {}).get("url"),
-    }
-
-
-async def pause_in_app_automation(automation: str) -> Dict[str, Any]:
-    """
-    Pause an active in-app automation or scene, as the dashboard's "Pause" does.
-
-    Args:
-        automation: The automation's key, `composer:<key>` reference, or dashboard URL
-
-    Returns:
-        Dictionary with the automation's new state and dashboard URL, or error details
-    """
-    return await _act_on_in_app_automation("pause", automation)
-
-
-async def resume_in_app_automation(automation: str, end: Optional[str]) -> Dict[str, Any]:
-    """
-    Resume a stopped in-app automation or scene, as the dashboard's "Restart" does.
-
-    Args:
-        automation: The automation's key, `composer:<key>` reference, or dashboard URL
-        end: When it should stop, as an ISO 8601 timestamp with the user's UTC offset
-             (e.g. "2026-12-31T23:59:59-08:00"), or None to run indefinitely
-
-    Returns:
-        Dictionary with the automation's new state and dashboard URL, or error details
-    """
-    return await _act_on_in_app_automation("resume", automation, {"end": end})
-
-
-async def start_in_app_automation(automation: str) -> Dict[str, Any]:
-    """
-    Publish a draft in-app automation or scene, making it live.
-
-    Args:
-        automation: The automation's key, `composer:<key>` reference, or dashboard URL
-
-    Returns:
-        Dictionary with the automation's new state and dashboard URL, or error details
-    """
-    return await _act_on_in_app_automation("start", automation)
