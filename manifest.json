@@ -30,7 +30,8 @@
         "AIRSHIP_APP_KEY": "${user_config.app_key}",
         "AIRSHIP_CLIENT_ID": "${user_config.client_id}",
         "AIRSHIP_CLIENT_SECRET": "${user_config.client_secret}",
-        "AIRSHIP_REGION": "${user_config.region}"
+        "AIRSHIP_REGION": "${user_config.region}",
+        "AIRSHIP_PILOT_APIS": "${user_config.pilot_apis}"
       }
     }
   },
@@ -62,6 +63,13 @@
       "description": "Your Airship region: us or eu",
       "required": false,
       "default": "us"
+    },
+    "pilot_apis": {
+      "type": "boolean",
+      "title": "Enable Pilot APIs",
+      "description": "Enable tools for Airship's pilot APIs: in-app automations and messages. Their OAuth scopes must also be enabled for your Airship account.",
+      "required": false,
+      "default": false
     }
   },
   "prompts_generated": true,

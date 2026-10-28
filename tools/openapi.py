@@ -9,6 +9,10 @@ Generated tools send requests through the server's authenticated client
 (`tools.api.client`), so they share its OAuth token and its refreshes. Their
 results add the response's `ETag` and dashboard URL, and error responses are
 returned with suggestions for each error code.
+
+Operations the schema marks `x-ua-pilot` are pre-release: their tools are only
+listed when `AIRSHIP_PILOT_APIS=true`, and they send the pilot `Accept` header.
+Otherwise a call to one answers with how to opt in.
 """
 
 import copy
@@ -31,6 +35,7 @@ from pydantic import PrivateAttr
 
 from . import api
 from .errors import transform_public_api_error
+from .pilot import PILOT_ACCEPT, opt_in_required, pilot_apis_enabled
 
 SPEC_PATH = Path(__file__).parent.parent / "resources" / "api" / "public-openapi.yaml"
 
@@ -39,7 +44,15 @@ _TOOL_PATHS = r"^/api/(messages|in-app-automations)/"
 # A path item's other keys, e.g. `parameters`, aren't operations.
 _HTTP_METHODS = frozenset({"get", "put", "post", "delete", "options", "head", "patch", "trace"})
 
+PILOT_EXTENSION = "x-ua-pilot"
+
 _UNEXPECTED_ERROR = "Airship hit an unexpected error. Retry later, or contact Airship support with the operation_id."
+# For a pilot operation that the schema copy doesn't mark `x-ua-pilot`.
+_PILOT_REQUIRED = (
+    "The API is now a pilot, and this version of agent-tools predates that. Ask the user "
+    "to update agent-tools and opt in to pilot APIs with AIRSHIP_PILOT_APIS=true, then "
+    "restart the MCP client."
+)
 
 
 def _missing_scope(scope_name: str) -> str:
@@ -57,6 +70,7 @@ _MESSAGES_SUGGESTIONS: Dict[int, str] = {
     40010: "The app can't send to that platform or open channel; leave it out of `audience.platforms`.",
     40101: _missing_scope("Messages (`msg`)"),
     40401: "Check the message key, and that it belongs to a message in this app.",
+    40601: _PILOT_REQUIRED,
     40910: "Only a draft can be changed. Sent and scheduled messages are managed in the dashboard.",
     40911: "The API can't read this message's settings. Change it in the dashboard instead.",
     40912: "The app's account restricts messages to user groups, so messages can't be created through the API. Create it in the dashboard.",
@@ -70,6 +84,7 @@ _IN_APP_AUTOMATION_SUGGESTIONS: Dict[int, str] = {
     40000: "Check `details` for the field at fault. `end` must be a future ISO 8601 timestamp with a UTC offset, e.g. 2026-12-31T23:59:59-08:00, or null to run indefinitely.",
     40101: _missing_scope("In-App Automations"),
     40401: "Check the key, and that it belongs to an in-app automation or scene in this app.",
+    40601: _PILOT_REQUIRED,
     40910: "This automation is part of a journey. Pause, resume, or publish it from its journey map in the dashboard instead.",
     50000: _UNEXPECTED_ERROR,
 }
@@ -253,6 +268,8 @@ class _BodyFill:
 
 # None when the operation takes no body.
 _body_fill: ContextVar[Optional[_BodyFill]] = ContextVar("openapi_body_fill", default=None)
+# Whether the call being sent is to a pilot operation.
+_pilot_call: ContextVar[bool] = ContextVar("openapi_pilot_call", default=False)
 
 
 def _route(generated: Tool) -> Optional[HTTPRoute]:
@@ -404,6 +421,8 @@ class _ServerClient(httpx.AsyncClient):
             raise RuntimeError("The server's API client isn't initialized.")
         if (fill := _body_fill.get()) is not None:
             request = _with_body_fill(request, fill)
+        if _pilot_call.get():
+            request.headers["Accept"] = PILOT_ACCEPT
         response = await current.send(request, **kwargs)
         _last_response.set(response)
         return response
@@ -414,9 +433,12 @@ class _OpenApiTool(Tool):
 
     _generated: Tool = PrivateAttr()
     _settings: _ToolSettings = PrivateAttr()
+    _pilot: bool = PrivateAttr(default=False)
 
     @classmethod
-    def wrapping(cls, generated: Tool, settings: _ToolSettings) -> "_OpenApiTool":
+    def wrapping(
+        cls, generated: Tool, settings: _ToolSettings, *, pilot: bool
+    ) -> "_OpenApiTool":
         description = generated.description or ""
         if settings.note:
             description = f"{description}\n\n{settings.note}"
@@ -437,6 +459,7 @@ class _OpenApiTool(Tool):
         )
         tool._generated = generated
         tool._settings = settings
+        tool._pilot = pilot
         return tool
 
     def _missing(self, arguments: Mapping[str, Any]) -> list[str]:
@@ -492,6 +515,7 @@ class _OpenApiTool(Tool):
 
         _last_response.set(None)
         _body_fill.set(_body_fill_for(self._generated, arguments))
+        _pilot_call.set(self._pilot)
         try:
             result = await self._generated.run(arguments)
         except ValueError as e:
@@ -552,25 +576,57 @@ def _unrecognized_automation(automation: object) -> Dict[str, Any]:
     }
 
 
-class _WrapTools(Transform):
-    """Wraps each generated tool once, keeping the wrapper for later lookups."""
+class _PilotOptInTool(Tool):
+    """Stands in for a pilot operation's tool, answering every call with how to opt in."""
 
-    def __init__(self) -> None:
+    @classmethod
+    def standing_in_for(cls, generated: Tool) -> "_PilotOptInTool":
+        return cls(
+            name=generated.name,
+            description=generated.description,
+            parameters=generated.parameters,
+            output_schema=None,
+        )
+
+    async def run(self, arguments: Dict[str, Any]) -> ToolResult:
+        return ToolResult(structured_content=opt_in_required())
+
+
+class _WrapTools(Transform):
+    """Wraps each generated tool once, keeping the wrapper for later lookups.
+
+    Unless `pilot_apis_enabled()`, pilot operations' tools are left out of
+    listings, and a call to one gets a `_PilotOptInTool`, since clients may
+    have a cached listing or not show the server's instructions. It's read on
+    each lookup, not at startup.
+    """
+
+    def __init__(self, pilot_operations: frozenset[str]) -> None:
         self._wrapped: Dict[str, _OpenApiTool] = {}
+        self._pilot_operations = pilot_operations
+
+    def _hidden(self, tool: Tool) -> bool:
+        return tool.name in self._pilot_operations and not pilot_apis_enabled()
 
     def _wrap(self, tool: Tool) -> _OpenApiTool:
         if tool.name not in self._wrapped:
-            self._wrapped[tool.name] = _OpenApiTool.wrapping(tool, _TOOLS[tool.name])
+            self._wrapped[tool.name] = _OpenApiTool.wrapping(
+                tool, _TOOLS[tool.name], pilot=tool.name in self._pilot_operations
+            )
         return self._wrapped[tool.name]
 
     async def list_tools(self, tools: Sequence[Tool]) -> Sequence[Tool]:
-        return [self._wrap(tool) for tool in tools]
+        return [self._wrap(tool) for tool in tools if not self._hidden(tool)]
 
     async def get_tool(
         self, name: str, call_next: GetToolNext, *, version: Any = None
     ) -> Optional[Tool]:
         tool = await call_next(name, version=version)
-        return None if tool is None else self._wrap(tool)
+        if tool is None:
+            return None
+        if self._hidden(tool):
+            return _PilotOptInTool.standing_in_for(tool)
+        return self._wrap(tool)
 
 
 def load_spec() -> Dict[str, Any]:
@@ -579,10 +635,10 @@ def load_spec() -> Dict[str, Any]:
         return yaml.safe_load(spec)
 
 
-def _tool_operations(spec: Mapping[str, Any]) -> set[str]:
-    """Return the operation IDs of the schema operations that become tools."""
+def _tool_operations(spec: Mapping[str, Any]) -> Dict[str, Mapping[str, Any]]:
+    """Return the schema operations that become tools, by operation ID."""
     return {
-        operation["operationId"]
+        operation["operationId"]: operation
         for path, item in spec.get("paths", {}).items()
         if re.match(_TOOL_PATHS, path)
         for method, operation in item.items()
@@ -602,12 +658,17 @@ def openapi_provider() -> OpenAPIProvider:
     """
     spec = load_spec()
     operations = _tool_operations(spec)
-    if operations != _TOOLS.keys():
+    if operations.keys() != _TOOLS.keys():
         raise ValueError(
             "The public API schema's operations don't match `_TOOLS`: "
-            f"missing {sorted(operations - _TOOLS.keys())}, "
-            f"not in the schema {sorted(_TOOLS.keys() - operations)}."
+            f"missing {sorted(operations.keys() - _TOOLS.keys())}, "
+            f"not in the schema {sorted(_TOOLS.keys() - operations.keys())}."
         )
+    pilot_operations = frozenset(
+        operation_id
+        for operation_id, operation in operations.items()
+        if operation.get(PILOT_EXTENSION) is True
+    )
     provider = OpenAPIProvider(
         openapi_spec=spec,
         client=_ServerClient(),
@@ -617,5 +678,5 @@ def openapi_provider() -> OpenAPIProvider:
         ],
         validate_output=False,
     )
-    provider.add_transform(_WrapTools())
+    provider.add_transform(_WrapTools(pilot_operations))
     return provider

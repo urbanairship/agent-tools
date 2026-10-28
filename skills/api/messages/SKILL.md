@@ -13,6 +13,8 @@ This skill reads and writes **draft messages** in the dashboard's message compos
 
 Automations, journeys, A/B tests, and localized messages aren't covered; the API doesn't list them.
 
+This is a **pilot API**. Its MCP tools are only available when the server runs with `AIRSHIP_PILOT_APIS=true`; if they're missing, tell the user to set it and restart the MCP client. Requests made directly must send `Accept: application/vnd.urbanairship+json; version=3; stage=pilot`, or they're refused with `40601`. Sending it agrees to use a pilot API, so only send it once the user has opted in; `call_airship_api` refuses it otherwise.
+
 ## MCP Tools
 
 | Tool | What it does |
@@ -57,6 +59,7 @@ Errors come back with `status: "error"`, the API's `error_code` and `message`, a
 | 400xx | The app can't use something the request names: a platform, segment, template, button category, option… | `message` and `details.path` say what; change or drop it |
 | 40101 | The token was refused, e.g. `Missing required scope` | See [Authentication](#authentication) |
 | 40401 | No such message in this app | Check the key |
+| 40601 | `Accept` isn't the pilot media type | If the user has opted in to pilot APIs, send `application/vnd.urbanairship+json; version=3; stage=pilot`; otherwise ask them to |
 | 40910 | Not a draft | Sent and scheduled messages are managed in the dashboard |
 | 40911 | The API can't read the message's settings | Change it in the dashboard |
 | 40912 | The app's account restricts messages to user groups | Create it in the dashboard |

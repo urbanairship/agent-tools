@@ -210,6 +210,10 @@ mcp = FastMCP(
     - `lookup_channel` - Get channel info and opt-in status
     - `list_segments` / `create_segment` - Manage audience segments
 
+    In-app automation and message tools use pilot APIs, and are only available when
+    `AIRSHIP_PILOT_APIS=true`. If the user asks for them and they're missing, tell them
+    to set it and restart the MCP client.
+
     ### In-App Automations
     Pause, resume, and publish in-app automations and scenes, as the dashboard does.
     Requires the In-App Automations OAuth scope. Confirm with the user before acting.
@@ -251,6 +255,7 @@ mcp = FastMCP(
     - `AIRSHIP_API_URL` - Optional, overrides Go API base URL (staging/proxy environments)
 
     **Optional integrations:**
+    - `AIRSHIP_PILOT_APIS=true` - Enable tools for pilot APIs (in-app automations, messages)
     - `AIRSHIP_MCP_MOUNT_XCODE=true` - Mount XcodeBuildMCP for iOS simulator
 
     ## Platform Support

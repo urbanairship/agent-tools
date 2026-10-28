@@ -21,6 +21,8 @@ Every action changes what users see in the app. **Always confirm with the user b
 
 Automations that are part of a **journey** (linked to a sequence, delay, or another in-app automation on a journey map) can't be changed here. Their lifecycle belongs to the journey, so the API refuses them with `error_code` `40910`. Send the user to the journey map in the dashboard instead.
 
+This is a **pilot API**. Its MCP tools are only available when the server runs with `AIRSHIP_PILOT_APIS=true`; if they're missing, tell the user to set it and restart the MCP client.
+
 ## MCP Tools
 
 | Tool | Endpoint |
@@ -60,11 +62,11 @@ There's no API to list or search in-app automations. If the user hasn't given a 
 **Headers**:
 ```
 Authorization: Bearer <oauth_token>
-Accept: application/vnd.urbanairship+json; version=3
+Accept: application/vnd.urbanairship+json; version=3; stage=pilot
 Content-Type: application/json
 ```
 
-`Accept` may also be `application/json` or omitted, but if it names a version, that version must be `3`.
+`Accept` must be exactly the pilot media type above; any other value, `application/json` and `*/*` included, is refused with `40601`. Sending it agrees to use a pilot API, so only send it once the user has opted in; `call_airship_api` refuses it otherwise.
 
 ### Pause
 
@@ -138,7 +140,7 @@ Response headers:
 | 40000 | Invalid request body, e.g. `end` in the past or unparseable | Fix the field named in `details.path` |
 | 40101 | The OAuth token was refused. `error` gives the reason when there is one, e.g. `Unauthorized: Missing required scope` | For a missing scope, see [Authentication](#authentication); otherwise check the credential configuration. Then restart the MCP client. |
 | 40401 | Not found | Check the key and that it's an in-app automation or scene in this app |
-| 40601 | `Accept` names a version other than 3 | Use `application/vnd.urbanairship+json; version=3` |
+| 40601 | `Accept` isn't the pilot media type | If the user has opted in to pilot APIs, use `application/vnd.urbanairship+json; version=3; stage=pilot`; otherwise ask them to |
 | 40910 | Part of a journey | Change it from the journey map in the dashboard |
 | 40911 | Pause: not `active` or `pending` | Check the current status; it may already be stopped |
 | 40912 | Resume: not `stopped` | Check the current status; drafts are started, not resumed |

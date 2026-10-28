@@ -3,11 +3,18 @@ from typing import Any
 
 import httpx
 import pytest
-from fastmcp import Client
+from fastmcp import Client, FastMCP
 
 from tests.fakes import BASE_URL, TOKEN, FakeAirship
 from tools import api, openapi
-from tools.openapi import _BodyFill, _with_body_fill, automation_ref, openapi_provider
+from tools.openapi import (
+    PILOT_EXTENSION,
+    _BodyFill,
+    _with_body_fill,
+    automation_ref,
+    openapi_provider,
+)
+from tools.pilot import PILOT_ACCEPT, PILOT_APIS_ENV
 
 pytestmark = pytest.mark.anyio
 
@@ -119,6 +126,79 @@ async def test_tools_that_change_things_ask_for_confirmation(mcp: Client) -> Non
         assert "confirm with the user" not in descriptions[tool], tool
 
 
+# Pilot APIs
+
+
+async def _list_and_call() -> tuple[set[str], Any]:
+    """Return the tools a fresh server lists, and the result of calling `get_message` on it."""
+    server = FastMCP("openapi-pilot-test")
+    server.add_provider(openapi_provider())
+    async with Client(server) as client:
+        listed = {tool.name for tool in await client.list_tools()}
+        result = await client.call_tool(
+            "get_message", {"message_key": MESSAGE_KEY}, raise_on_error=False
+        )
+    return listed, result
+
+
+def _without_pilots(spec: dict[str, Any]) -> dict[str, Any]:
+    for item in spec["paths"].values():
+        for operation in item.values():
+            if isinstance(operation, dict):
+                operation.pop(PILOT_EXTENSION, None)
+    return spec
+
+
+@pytest.mark.parametrize("opt_in", [None, "", "false", "1", "yes"])
+async def test_pilot_tools_are_hidden_without_opting_in(
+    monkeypatch: pytest.MonkeyPatch, airship: FakeAirship, opt_in: str | None
+) -> None:
+    if opt_in is None:
+        monkeypatch.delenv(PILOT_APIS_ENV, raising=False)
+    else:
+        monkeypatch.setenv(PILOT_APIS_ENV, opt_in)
+
+    listed, result = await _list_and_call()
+
+    assert listed == set()
+    assert result.structured_content["error"] == "pilot_apis_disabled"
+    assert PILOT_APIS_ENV in result.structured_content["suggestion"]
+    assert airship.requests == []
+
+
+@pytest.mark.parametrize("opt_in", ["true", "TRUE", " True "])
+async def test_opting_in_lists_pilot_tools(
+    monkeypatch: pytest.MonkeyPatch, airship: FakeAirship, opt_in: str
+) -> None:
+    monkeypatch.setenv(PILOT_APIS_ENV, opt_in)
+
+    listed, result = await _list_and_call()
+
+    assert listed == MESSAGES_TOOLS | AUTOMATION_TOOLS
+    assert not result.is_error
+
+
+async def test_pilot_tools_send_the_pilot_accept(mcp: Client, airship: FakeAirship) -> None:
+    await _call(mcp, "get_message", {"message_key": MESSAGE_KEY})
+    await _call(mcp, "pause_in_app_automation", {"automation": KEY})
+
+    assert [request.headers["Accept"] for request in airship.requests] == [PILOT_ACCEPT] * 2
+
+
+async def test_other_tools_are_listed_and_keep_the_clients_accept(
+    monkeypatch: pytest.MonkeyPatch, airship: FakeAirship
+) -> None:
+    monkeypatch.delenv(PILOT_APIS_ENV, raising=False)
+    spec = _without_pilots(openapi.load_spec())
+    monkeypatch.setattr(openapi, "load_spec", lambda: spec)
+
+    listed, result = await _list_and_call()
+
+    assert listed == MESSAGES_TOOLS | AUTOMATION_TOOLS
+    assert not result.is_error
+    assert airship.requests[0].headers["Accept"] == api.client.headers["Accept"]
+
+
 # Requests
 
 
@@ -227,6 +307,27 @@ async def test_errors_carry_each_tools_suggestion_for_the_code(
     assert result["error_code"] == 40911
     assert result["operation_id"] == "op"
     assert result["suggestion"].startswith(suggestion)
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("get_message", {"message_key": MESSAGE_KEY}),
+        ("pause_in_app_automation", {"automation": KEY}),
+    ],
+)
+async def test_a_refused_accept_says_to_update(
+    mcp: Client, airship: FakeAirship, tool: str, arguments: dict[str, Any]
+) -> None:
+    airship.respond(
+        406,
+        {"ok": False, "operation_id": "op", "error": "Not acceptable.", "error_code": 40601},
+    )
+
+    result = await _call(mcp, tool, arguments)
+
+    assert result["error_code"] == 40601
+    assert "update agent-tools" in result["suggestion"]
 
 
 async def test_null_body_properties_are_sent(mcp: Client, airship: FakeAirship) -> None:

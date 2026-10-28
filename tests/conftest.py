@@ -6,6 +6,7 @@ from fastmcp import Client, FastMCP
 from tests.fakes import FakeAirship
 from tools import api
 from tools.openapi import openapi_provider
+from tools.pilot import PILOT_APIS_ENV
 
 
 @pytest.fixture
@@ -26,8 +27,14 @@ def airship() -> Iterator[FakeAirship]:
 
 
 @pytest.fixture
-async def mcp() -> AsyncIterator[Client]:
-    """Return a client of a server holding only the public API's tools."""
+def pilot_apis(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Opt in to pilot APIs, whose tools are hidden otherwise."""
+    monkeypatch.setenv(PILOT_APIS_ENV, "true")
+
+
+@pytest.fixture
+async def mcp(pilot_apis: None) -> AsyncIterator[Client]:
+    """Return a client of a server holding only the public API's tools, opted in to pilots."""
     server = FastMCP("openapi-test")
     server.add_provider(openapi_provider())
     async with Client(server) as client:

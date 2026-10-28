@@ -78,6 +78,8 @@ Add to your assistant's MCP config file:
 
 Create OAuth client credentials in the Airship dashboard: next to your project name, select the dropdown menu, then **Settings**. Under **Project settings**, select **OAuth**. Enable **Allow Basic Auth** when creating credentials to generate a Client Secret. Enable the **Push**, **Channels**, **Named Users**, and **Reports** scopes at minimum. The Reports scope is required for the reports skills (push performance analysis, app activity summaries) and any direct calls to `/api/reports/*`. Enable **In-App Automations** to pause, resume, and publish in-app automations and scenes. That scope must be enabled for your Airship account; if it isn't listed on the OAuth page, contact your Airship account manager. Enable **Messages** to draft and edit messages in the composer; the same applies to it.
 
+The in-app automations and messages APIs are pilots: their tools are only available when you opt in by adding `"AIRSHIP_PILOT_APIS": "true"` to `env`. As a Claude Code plugin, opt in by setting `AIRSHIP_PILOT_APIS=true` in the environment Claude Code starts from, e.g. `export AIRSHIP_PILOT_APIS=true` in your shell profile; as a Claude Desktop extension, turn on **Enable Pilot APIs** in its settings.
+
 ### Config file locations by assistant
 
 | Assistant | Config file |

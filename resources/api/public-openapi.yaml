@@ -2,9 +2,10 @@ openapi: 3.1.0
 info:
   title: Airship API
   version: '3'
-  description: Draft messages and control in-app automations in an Airship app. Authenticate
+  description: 'Draft messages and control in-app automations in an Airship app. Authenticate
     with an OAuth access token issued for the app, with the scopes each operation
-    lists.
+    lists. Operations marked `x-ua-pilot` are pre-release, and only answer requests
+    with `Accept: application/vnd.urbanairship+json; version=3; stage=pilot`.'
 paths:
   /api/in-app-automations/{ref}/pause:
     post:
@@ -50,6 +51,7 @@ paths:
                 $ref: '#/components/schemas/PublicError'
           description: 'The automation can''t be acted on: it''s part of a journey
             (`40910`), or it isn''t active (`40911`).'
+      x-ua-pilot: true
   /api/in-app-automations/{ref}/resume:
     post:
       operationId: resume_in_app_automation
@@ -111,6 +113,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicError'
           description: The end is invalid or in the past.
+      x-ua-pilot: true
   /api/in-app-automations/{ref}/start:
     post:
       operationId: start_in_app_automation
@@ -155,6 +158,7 @@ paths:
           description: 'The automation can''t be acted on: it''s part of a journey
             (`40910`), it isn''t a draft (`40915`), it''s archived (`40916`), or the
             app has reached its limit of active in-app automations (`40917`).'
+      x-ua-pilot: true
   /api/messages/composer:
     get:
       operationId: list_messages
@@ -250,6 +254,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicError'
           description: The token is missing or invalid, or lacks the operation's scope.
+      x-ua-pilot: true
     post:
       operationId: create_message
       description: 'Creates a draft message. It doesn''t need to be complete: validate
@@ -310,6 +315,7 @@ paths:
                 $ref: '#/components/schemas/PublicError'
           description: The app's account restricts messages to user groups, so messages
             can't be created through the API (`40912`).
+      x-ua-pilot: true
   /api/messages/composer/{message_key}:
     get:
       operationId: get_message
@@ -357,6 +363,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicError'
           description: The app has no message with this key.
+      x-ua-pilot: true
     patch:
       operationId: update_message
       description: Replaces the sections of a draft message that the request includes,
@@ -439,6 +446,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicError'
           description: The message has changed since the `If-Match` version (`41210`).
+      x-ua-pilot: true
   /api/messages/composer/{message_key}/validate:
     post:
       operationId: validate_message
@@ -500,6 +508,7 @@ paths:
           description: The message isn't a draft (`40910`), its settings can't be
             read through the API (`40911`), or the request replaces `delivery` on
             a message that uses external data feeds (`40913`).
+      x-ua-pilot: true
   /api/messages/composer/validate:
     post:
       operationId: validate_new_message
@@ -539,6 +548,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicError'
           description: The token is missing or invalid, or lacks the operation's scope.
+      x-ua-pilot: true
 components:
   schemas:
     ActivitySelector:

@@ -79,6 +79,7 @@ from pydantic import ValidationError
 from .auth import AirshipAuth
 from .validators import PushToTagPayload, PushToChannelPayload, MessageCenterPayload, transform_validation_error
 from .errors import transform_api_error
+from .pilot import asks_for_pilot, opt_in_required, pilot_apis_enabled
 
 
 # Globals — populated by init_oauth() at server startup.
@@ -879,6 +880,10 @@ async def call_airship_api(
     method = method.upper()
     if method not in ("GET", "POST", "PUT", "DELETE", "PATCH"):
         return {"status": "error", "message": f"Unsupported HTTP method: {method}"}
+
+    # The pilot `Accept` is how a user agrees to use a pilot API, so it's theirs to send.
+    if asks_for_pilot(headers) and not pilot_apis_enabled():
+        return {**opt_in_required(), "path": path, "method": method}
 
     # Block broadcast pushes — same guard as send_custom_push.
     _push_paths = ("/api/push", "/api/push/validate", "/api/templates/push")
