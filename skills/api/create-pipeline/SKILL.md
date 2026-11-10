@@ -31,7 +31,7 @@ This skill enables agents to create pipelines (automations) in Airship that auto
 | Bearer token | `go.urbanairship.com` | — |
 | Basic | `go.urbanairship.com` | — |
 
-See [Authentication Guide](../../AUTHENTICATION.md) for token request details and MCP setup.
+See [Authentication Guide](../../../AUTHENTICATION.md) for token request details and MCP setup.
 
 **Headers**:
 

@@ -31,7 +31,7 @@ This skill enables agents to register a delivery address as an Open Channel in A
 | Bearer token | `go.urbanairship.com` | — |
 | Basic | `go.urbanairship.com` | — |
 
-See [Authentication Guide](../../AUTHENTICATION.md) for token request details and MCP setup.
+See [Authentication Guide](../../../AUTHENTICATION.md) for token request details and MCP setup.
 
 ## Request Headers
 

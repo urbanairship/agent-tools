@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/journeys/exit",
+    "body": {
+      "triggering_id": "order-delivered",
+      "entrance_id": "order-88231"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "operation_id": "c7e2d9a0-4b1f-4a63-9e85-6f3a0b2c8d17"
+    }
+  }
+}

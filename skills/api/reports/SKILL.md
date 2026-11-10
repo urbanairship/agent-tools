@@ -313,4 +313,4 @@ Files include `_status_code` so the model can see the HTTP code that produced ea
 
 - [Reports API Reference](https://www.airship.com/docs/developer/rest-api/ua/operations/reports/)
 - [Engagement Reports dashboard guide](https://www.airship.com/docs/guides/reports/engagement/)
-- [Authentication Guide](../../AUTHENTICATION.md)
+- [Authentication Guide](../../../AUTHENTICATION.md)

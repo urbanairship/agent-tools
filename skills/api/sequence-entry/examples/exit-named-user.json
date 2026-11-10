@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/journeys/trigger",
+    "body": {
+      "audience": {
+        "named_user": "user-123"
+      },
+      "triggering_id": "cart-purchased"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "operation_id": "5a9c0e4b-2d7f-4c18-a3e6-b1f8d4c2e059"
+    }
+  }
+}
