@@ -44,7 +44,7 @@ def main():
             dirs[:] = []
 
     # 3. Package AUTHENTICATION.md as its own skill
-    auth_md_path = os.path.join(source_skills_dir, 'AUTHENTICATION.md')
+    auth_md_path = os.path.join(repo_root, 'AUTHENTICATION.md')
     if os.path.exists(auth_md_path):
         print("  - Found AUTHENTICATION.md, packaging as a skill...")
         auth_skill_dir = os.path.join(target_skills_dir, 'AUTHENTICATION')
@@ -66,7 +66,7 @@ def main():
         skill_count += 1
     else:
         print(
-            "Warning: AUTHENTICATION.md not found at the root of the skills directory."
+            "Warning: AUTHENTICATION.md not found at the repo root."
         )
 
     if skill_count == 0:

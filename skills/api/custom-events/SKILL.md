@@ -30,7 +30,7 @@ This skill enables agents to submit custom events to Airship for user tracking, 
 | OAuth (recommended) | `api.asnapius.com` | `evt` |
 | Bearer token | `go.urbanairship.com` | — |
 
-See [Authentication Guide](../../AUTHENTICATION.md) for token request details and MCP setup.
+See [Authentication Guide](../../../AUTHENTICATION.md) for token request details and MCP setup.
 
 > `X-UA-Appkey: <application_key>` is required for this endpoint regardless of auth method.
 

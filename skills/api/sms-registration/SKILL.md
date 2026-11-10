@@ -31,7 +31,7 @@ This skill enables agents to register SMS phone numbers as channels in Airship. 
 | Bearer token | `go.urbanairship.com` | — |
 | Basic | `go.urbanairship.com` | — |
 
-See [Authentication Guide](../../AUTHENTICATION.md) for token request details and MCP setup.
+See [Authentication Guide](../../../AUTHENTICATION.md) for token request details and MCP setup.
 
 ## Request Headers
 

@@ -43,7 +43,7 @@ There are two main endpoints for tag management:
 | Bearer token | `go.urbanairship.com` | — |
 | Basic | `go.urbanairship.com` | — |
 
-See [Authentication Guide](../../AUTHENTICATION.md) for token request details and MCP setup.
+See [Authentication Guide](../../../AUTHENTICATION.md) for token request details and MCP setup.
 
 ### Request Headers
 
@@ -130,7 +130,7 @@ Accept: application/vnd.urbanairship+json; version=3
 | Bearer token | `go.urbanairship.com` | — |
 | Basic | `go.urbanairship.com` | — |
 
-See [Authentication Guide](../../AUTHENTICATION.md) for token request details and MCP setup.
+See [Authentication Guide](../../../AUTHENTICATION.md) for token request details and MCP setup.
 
 ### Request Headers
 
