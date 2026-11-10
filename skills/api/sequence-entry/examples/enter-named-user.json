@@ -1,0 +1,28 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/journeys/trigger",
+    "body": {
+      "audience": {
+        "named_user": "user-123"
+      },
+      "triggering_id": "cart-abandoned",
+      "global_attributes": {
+        "cart_total": 79.95,
+        "items": [
+          {
+            "sku": "pid-11046546",
+            "name": "Victory Sneakers"
+          }
+        ]
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "operation_id": "3f1b7a2e-8c4d-4e9a-b6f0-2d5e7c9a1b34"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/journeys/trigger",
+    "body": {
+      "audience": {
+        "named_user": "user-123"
+      },
+      "triggering_id": "order-shipped",
+      "entrance_id": "order-88231",
+      "global_attributes": {
+        "order_id": "88231",
+        "carrier": "UPS"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "operation_id": "90d3caf4-c986-435c-8371-e39c04114006"
+    }
+  }
+}
