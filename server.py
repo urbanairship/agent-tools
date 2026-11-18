@@ -1342,7 +1342,38 @@ async def get_segment_info(segment_id: str) -> Dict[str, Any]:
 
 @mcp.tool
 async def create_segment(name: str, criteria: Dict[str, Any]) -> Dict[str, Any]:
-    """Create an audience segment for reusable targeting."""
+    """Create an audience segment for reusable targeting.
+
+    The `criteria` field accepts an activity object or compound selectors (and/or/not).
+
+    Custom event (activity) criteria — users who fired an event within a time window:
+        {
+            "activity": "<event_name>",
+            "metric": "count",          # count | total_value | last | first
+            "operator": "greater",      # greater | less | equals | greater_eq | less_eq
+            "value": 0,
+            "after": 1,                 # relative integer (requires precision) or ISO-8601 string
+            "precision": "days"         # days | weeks | months | years
+        }
+
+    Tag criteria:
+        {"tag": "<tag_name>"}
+
+    Compound criteria:
+        {"and": [<criterion>, <criterion>]}
+        {"or":  [<criterion>, <criterion>]}
+        {"not": <criterion>}
+
+    Example — users with a grande_session_end event in the last 24 hours:
+        criteria = {
+            "activity": "grande_session_end",
+            "metric": "count",
+            "operator": "greater",
+            "value": 0,
+            "after": 1,
+            "precision": "days"
+        }
+    """
     return await api_tools.create_segment(name, criteria)
 
 
