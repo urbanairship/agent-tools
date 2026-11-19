@@ -195,6 +195,8 @@ mcp = FastMCP(
       `pause_in_app_automation()`, `resume_in_app_automation()`, `start_in_app_automation()`
     - "draft/edit/check a message in the composer" → `create_message()`, `update_message()`,
       `validate_message()`; see get_skill("messages") first
+    - "create/design/edit a Scene" (an in-app experience, message center or landing page
+      content) → `create_scene()`, `update_scene()`; see get_skill("scene-design") first
     - "build", "verify" → `verify_build()`
     - unclear/generic request → `start()`
 
@@ -210,7 +212,7 @@ mcp = FastMCP(
     - `lookup_channel` - Get channel info and opt-in status
     - `list_segments` / `create_segment` - Manage audience segments
 
-    In-app automation and message tools use pilot APIs, and are only available when
+    In-app automation, message and Scene tools use pilot APIs, and are only available when
     `AIRSHIP_PILOT_APIS=true`. If the user asks for them and they're missing, tell them
     to set it and restart the MCP client.
 
@@ -227,6 +229,13 @@ mcp = FastMCP(
     - `list_messages` / `get_message` - Read the app's messages
     - `create_message` / `update_message` - Write a draft
     - `validate_message` / `validate_new_message` - List what stops a draft being sent
+
+    ### Scenes
+    Create and edit Scenes, to use as message center or landing page content by `id`.
+    Requires the Content (`tpl`) OAuth scope. Confirm with the user before writing.
+    - `list_scenes` / `get_scene` - Read the app's Scenes
+    - `create_scene` / `update_scene` - Write a Scene; see get_skill("scene-design")
+    - `delete_scene` - Delete a Scene
 
     ### Build & Verification
     Build projects and verify Airship integration.
@@ -255,7 +264,7 @@ mcp = FastMCP(
     - `AIRSHIP_API_URL` - Optional, overrides Go API base URL (staging/proxy environments)
 
     **Optional integrations:**
-    - `AIRSHIP_PILOT_APIS=true` - Enable tools for pilot APIs (in-app automations, messages)
+    - `AIRSHIP_PILOT_APIS=true` - Enable tools for pilot APIs (in-app automations, messages, Scenes)
     - `AIRSHIP_MCP_MOUNT_XCODE=true` - Mount XcodeBuildMCP for iOS simulator
 
     ## Platform Support
@@ -272,7 +281,7 @@ mcp.add_middleware(ErrorHandlingMiddleware(
     transform_errors=True,
 ))
 
-# The messages and in-app automations APIs' tools, generated from their OpenAPI schema.
+# The Scenes, messages and in-app automations APIs' tools, generated from their OpenAPI schema.
 mcp.add_provider(openapi.openapi_provider())
 
 

@@ -1,0 +1,271 @@
+{
+  "settings": {
+    "style": "fullscreen",
+    "showDismissButton": "show",
+    "dismissButtonColor": "#1D1D1F",
+    "respectSafeArea": true,
+    "enableSwipe": false,
+    "showIndicators": false
+  },
+  "content": {
+    "cards": [
+      {
+        "id": "screen-rating",
+        "name": "Rating",
+        "direction": "vertical",
+        "background": {"color": "#FFFFFF", "opacity": {"lightmode": 100, "darkmode": 100}},
+        "options": {},
+        "validation": {"is_valid": true},
+        "content_items": [
+          {
+            "id": "rating-content",
+            "category": "linear-container",
+            "margin": {"top": 0, "bottom": 0, "start": 0, "end": 0},
+            "size": {"width": {"value": 100, "unit": "%"}, "height": {"value": 100, "unit": "%"}},
+            "scrollable": true,
+            "design": {
+              "direction": "vertical",
+              "background": {"color": "#FFFFFF", "opacity": {"lightmode": 0, "darkmode": 0}}
+            },
+            "items": [
+              {
+                "id": "rating-headline",
+                "category": "text",
+                "margin": {"top": 64, "bottom": 8, "start": 24, "end": 24},
+                "size": {"width": {"value": 100, "unit": "%"}, "height": "auto"},
+                "design": {
+                  "alignment": "start",
+                  "font_family": "sans-serif",
+                  "size": "28",
+                  "font_style": {"bold": true, "italic": false, "underlined": false},
+                  "text_color": "#1D1D1F",
+                  "opacity": {"lightmode": 100, "darkmode": 100},
+                  "heading": "1"
+                },
+                "text": "How did we do?",
+                "draft": "How did we do?"
+              },
+              {
+                "id": "rating-intro",
+                "category": "text",
+                "margin": {"top": 0, "bottom": 16, "start": 24, "end": 24},
+                "size": {"width": {"value": 100, "unit": "%"}, "height": "auto"},
+                "design": {
+                  "alignment": "start",
+                  "font_family": "sans-serif",
+                  "size": "16",
+                  "font_style": {"bold": false, "italic": false, "underlined": false},
+                  "text_color": "#6E6E73",
+                  "opacity": {"lightmode": 100, "darkmode": 100}
+                },
+                "text": "Two quick questions about your last delivery.",
+                "draft": "Two quick questions about your last delivery."
+              },
+              {
+                "id": "rating-question",
+                "category": "question",
+                "type": "radio",
+                "margin": {"top": 16, "bottom": 16, "start": 24, "end": 24},
+                "size": {"width": {"value": 100, "unit": "%"}, "height": "auto"},
+                "design": {
+                  "alignment": "start",
+                  "font_family": "sans-serif",
+                  "size": "18",
+                  "font_style": {"bold": true, "italic": false, "underlined": false},
+                  "text_color": "#1D1D1F",
+                  "opacity": {"lightmode": 100, "darkmode": 100},
+                  "heading": "2"
+                },
+                "responses_design": {
+                  "alignment": "start",
+                  "font_family": "sans-serif",
+                  "size": "16",
+                  "font_style": {"bold": false, "italic": false, "underlined": false},
+                  "text_color": "#1D1D1F",
+                  "opacity": {"lightmode": 100, "darkmode": 100}
+                },
+                "text": "How was your delivery?",
+                "draft": "How was your delivery?",
+                "response_required": true,
+                "responses": [
+                  {"label": "1 – Poor", "value": "1", "draft": "1 – Poor"},
+                  {"label": "2 – Fair", "value": "2", "draft": "2 – Fair"},
+                  {"label": "3 – Good", "value": "3", "draft": "3 – Good"},
+                  {"label": "4 – Great", "value": "4", "draft": "4 – Great"},
+                  {"label": "5 – Excellent", "value": "5", "draft": "5 – Excellent"}
+                ]
+              },
+              {
+                "id": "rating-comment",
+                "category": "question",
+                "type": "text",
+                "margin": {"top": 8, "bottom": 16, "start": 24, "end": 24},
+                "size": {"width": {"value": 100, "unit": "%"}, "height": {"value": 160, "unit": "px"}},
+                "design": {
+                  "alignment": "start",
+                  "font_family": "sans-serif",
+                  "size": "18",
+                  "font_style": {"bold": true, "italic": false, "underlined": false},
+                  "text_color": "#1D1D1F",
+                  "opacity": {"lightmode": 100, "darkmode": 100},
+                  "heading": "2"
+                },
+                "input_design": {
+                  "alignment": "start",
+                  "font_family": "sans-serif",
+                  "size": "16",
+                  "font_style": {"bold": false, "italic": false, "underlined": false},
+                  "text_color": "#1D1D1F",
+                  "opacity": {"lightmode": 100, "darkmode": 100},
+                  "border_color": "#D1D1D6",
+                  "border_opacity": {"lightmode": 100, "darkmode": 100},
+                  "border_radius": "12",
+                  "border_size": 1,
+                  "placeholder_color": "#6E6E73",
+                  "placeholder_opacity": {"lightmode": 100, "darkmode": 100},
+                  "input_color": "#FFFFFF",
+                  "input_opacity": {"lightmode": 100, "darkmode": 100}
+                },
+                "text": "Anything we could do better?",
+                "draft": "Anything we could do better?",
+                "placeholder": "Optional",
+                "placeholder_draft": "Optional",
+                "response_required": false
+              }
+            ]
+          },
+          {
+            "id": "rating-actions",
+            "category": "linear-container",
+            "margin": {"top": 0, "bottom": 24, "start": 0, "end": 0},
+            "size": {"width": {"value": 100, "unit": "%"}, "height": "auto"},
+            "scrollable": false,
+            "design": {
+              "direction": "vertical",
+              "background": {"color": "#FFFFFF", "opacity": {"lightmode": 0, "darkmode": 0}}
+            },
+            "items": [
+              {
+                "id": "rating-submit",
+                "category": "button",
+                "margin": {"top": 16, "bottom": 0, "start": 24, "end": 24},
+                "size": {"width": {"value": 100, "unit": "%"}, "height": "auto"},
+                "design": {
+                  "background_color": "#0A6CFF",
+                  "background_opacity": {"lightmode": 100, "darkmode": 100},
+                  "border_color": "#0A6CFF",
+                  "border_opacity": {"lightmode": 100, "darkmode": 100},
+                  "border_radius": "12",
+                  "border_size": 0,
+                  "label_size": "17",
+                  "text_color": "#FFFFFF",
+                  "text_opacity": {"lightmode": 100, "darkmode": 100},
+                  "font_family": "sans-serif",
+                  "font_style": {"bold": true, "italic": false, "underlined": false}
+                },
+                "text": "Submit",
+                "draft": "Submit",
+                "preview": "Submit",
+                "alt_text": "Submit your feedback",
+                "action": {"type": "submit_feedback", "data": "next-screen", "tagActions": []}
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "screen-thanks",
+        "name": "Thank you",
+        "direction": "vertical",
+        "background": {"color": "#FFFFFF", "opacity": {"lightmode": 100, "darkmode": 100}},
+        "options": {},
+        "validation": {"is_valid": true},
+        "content_items": [
+          {
+            "id": "thanks-content",
+            "category": "linear-container",
+            "margin": {"top": 0, "bottom": 0, "start": 0, "end": 0},
+            "size": {"width": {"value": 100, "unit": "%"}, "height": {"value": 100, "unit": "%"}},
+            "scrollable": true,
+            "design": {
+              "direction": "vertical",
+              "background": {"color": "#FFFFFF", "opacity": {"lightmode": 0, "darkmode": 0}}
+            },
+            "items": [
+              {
+                "id": "thanks-headline",
+                "category": "text",
+                "margin": {"top": 64, "bottom": 8, "start": 24, "end": 24},
+                "size": {"width": {"value": 100, "unit": "%"}, "height": "auto"},
+                "design": {
+                  "alignment": "start",
+                  "font_family": "sans-serif",
+                  "size": "28",
+                  "font_style": {"bold": true, "italic": false, "underlined": false},
+                  "text_color": "#1D1D1F",
+                  "opacity": {"lightmode": 100, "darkmode": 100},
+                  "heading": "1"
+                },
+                "text": "Thanks for telling us",
+                "draft": "Thanks for telling us"
+              },
+              {
+                "id": "thanks-body",
+                "category": "text",
+                "margin": {"top": 0, "bottom": 16, "start": 24, "end": 24},
+                "size": {"width": {"value": 100, "unit": "%"}, "height": "auto"},
+                "design": {
+                  "alignment": "start",
+                  "font_family": "sans-serif",
+                  "size": "16",
+                  "font_style": {"bold": false, "italic": false, "underlined": false},
+                  "text_color": "#6E6E73",
+                  "opacity": {"lightmode": 100, "darkmode": 100}
+                },
+                "text": "Your answers go straight to our delivery team and help shape how we get orders to you.",
+                "draft": "Your answers go straight to our delivery team and help shape how we get orders to you."
+              }
+            ]
+          },
+          {
+            "id": "thanks-actions",
+            "category": "linear-container",
+            "margin": {"top": 0, "bottom": 24, "start": 0, "end": 0},
+            "size": {"width": {"value": 100, "unit": "%"}, "height": "auto"},
+            "scrollable": false,
+            "design": {
+              "direction": "vertical",
+              "background": {"color": "#FFFFFF", "opacity": {"lightmode": 0, "darkmode": 0}}
+            },
+            "items": [
+              {
+                "id": "thanks-done",
+                "category": "button",
+                "margin": {"top": 16, "bottom": 0, "start": 24, "end": 24},
+                "size": {"width": {"value": 100, "unit": "%"}, "height": "auto"},
+                "design": {
+                  "background_color": "#0A6CFF",
+                  "background_opacity": {"lightmode": 100, "darkmode": 100},
+                  "border_color": "#0A6CFF",
+                  "border_opacity": {"lightmode": 100, "darkmode": 100},
+                  "border_radius": "12",
+                  "border_size": 0,
+                  "label_size": "17",
+                  "text_color": "#FFFFFF",
+                  "text_opacity": {"lightmode": 100, "darkmode": 100},
+                  "font_family": "sans-serif",
+                  "font_style": {"bold": true, "italic": false, "underlined": false}
+                },
+                "text": "Done",
+                "draft": "Done",
+                "preview": "Done",
+                "alt_text": "Close",
+                "action": {"type": "dismiss", "tagActions": []}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -4,7 +4,7 @@
   "display_name": "Airship MCP",
   "version": "1.2.0",
   "description": "Airship SDK development server — push notifications, channel management, SDK migration, and build verification.",
-  "long_description": "Provides tools for sending push notifications, managing audience segments and channels, pausing, resuming and publishing in-app automations and scenes, drafting messages in the composer, verifying iOS/Android builds, guiding SDK migrations, and accessing Airship skills as prompts.",
+  "long_description": "Provides tools for sending push notifications, managing audience segments and channels, pausing, resuming and publishing in-app automations and scenes, drafting messages in the composer, creating and editing Scenes, verifying iOS/Android builds, guiding SDK migrations, and accessing Airship skills as prompts.",
   "author": {
     "name": "Airship",
     "url": "https://airship.com"
@@ -67,7 +67,7 @@
     "pilot_apis": {
       "type": "boolean",
       "title": "Enable Pilot APIs",
-      "description": "Enable tools for Airship's pilot APIs: in-app automations and messages. Their OAuth scopes must also be enabled for your Airship account.",
+      "description": "Enable tools for Airship's pilot APIs: in-app automations, messages and Scenes. Their OAuth scopes must also be enabled for your Airship account.",
       "required": false,
       "default": false
     }
@@ -98,6 +98,11 @@
     { "name": "update_message", "description": "Update a draft message" },
     { "name": "validate_message", "description": "List what stops a draft message being sent" },
     { "name": "validate_new_message", "description": "List what would stop a new message being sent" },
+    { "name": "list_scenes", "description": "List the app's Scenes" },
+    { "name": "get_scene", "description": "Get a Scene" },
+    { "name": "create_scene", "description": "Create a Scene" },
+    { "name": "update_scene", "description": "Update a Scene" },
+    { "name": "delete_scene", "description": "Delete a Scene" },
     { "name": "check_build_tools", "description": "Check available iOS/Android build tools" },
     { "name": "verify_build", "description": "Build and verify an iOS or Android project" },
     { "name": "start_migration", "description": "Start an interactive SDK migration wizard" },

@@ -2,11 +2,364 @@ openapi: 3.1.0
 info:
   title: Airship API
   version: '3'
-  description: 'Draft messages and control in-app automations in an Airship app. Authenticate
-    with an OAuth access token issued for the app, with the scopes each operation
-    lists. Operations marked `x-ua-pilot` are pre-release, and only answer requests
-    with `Accept: application/vnd.urbanairship+json; version=3; stage=pilot`.'
+  description: 'Draft messages, manage Scenes and control in-app automations in an
+    Airship app. Authenticate with an OAuth access token issued for the app, with
+    the scopes each operation lists. Operations marked `x-ua-pilot` are pre-release,
+    and only answer requests with `Accept: application/vnd.urbanairship+json; version=3;
+    stage=pilot`.'
 paths:
+  /api/content/scenes:
+    get:
+      operationId: list_scenes
+      description: Lists the app's Scenes, a page at a time.
+      summary: List Scenes
+      parameters:
+      - in: query
+        name: name
+        schema:
+          type: string
+          minLength: 1
+        description: Only Scenes whose name contains this, ignoring case.
+      - in: query
+        name: order
+        schema:
+          enum:
+          - asc
+          - desc
+          type: string
+          default: desc
+          minLength: 1
+        description: Ascending or descending.
+      - in: query
+        name: page
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 1
+        description: The page to return.
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+        description: The number of records per page.
+      - in: query
+        name: sort
+        schema:
+          enum:
+          - last_updated
+          - created
+          - name
+          type: string
+          default: last_updated
+          minLength: 1
+        description: What to sort by.
+      tags:
+      - scenes
+      security:
+      - appToken:
+        - tpl:+r
+      responses:
+        '200':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/SceneListResponse'
+          description: A page of Scenes.
+        '400':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The query is invalid (`40001`).
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+        '403':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app can't use Scenes (`40310`).
+      x-ua-pilot: true
+    post:
+      operationId: create_scene
+      description: Creates a Scene, to use as message center or landing page content
+        in the messages API by its `id`.
+      summary: Create a Scene
+      tags:
+      - scenes
+      requestBody:
+        content:
+          application/vnd.urbanairship+json:
+            schema:
+              $ref: '#/components/schemas/SceneCreate'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SceneCreate'
+        required: true
+      security:
+      - appToken:
+        - tpl:+w
+      responses:
+        '201':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: The Scene's version, to send as `If-Match` when updating
+                it.
+            Link:
+              schema:
+                type: string
+              description: The Scene in the dashboard, as `rel="alternate"`.
+            Location:
+              schema:
+                type: string
+              description: The Scene's URL.
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/SceneResponse'
+          description: The Scene, created. `Location` is its URL and `ETag` its version.
+        '400':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The request body is invalid (`40000`); `details.path` names
+            the field.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+        '403':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app can't use Scenes (`40310`).
+        '502':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The Scene's body couldn't be rendered (`50210`), or it couldn't
+            be saved for the push API (`50211`); try again.
+      x-ua-pilot: true
+  /api/content/scenes/{scene_id}:
+    get:
+      operationId: get_scene
+      description: Gets a Scene. Its `ETag` header is the version to send in `If-Match`
+        when updating it.
+      summary: Get a Scene
+      parameters:
+      - in: path
+        name: scene_id
+        schema:
+          type: string
+        description: The Scene's `id`.
+        required: true
+      tags:
+      - scenes
+      security:
+      - appToken:
+        - tpl:+r
+      responses:
+        '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: The Scene's version, to send as `If-Match` when updating
+                it.
+            Link:
+              schema:
+                type: string
+              description: The Scene in the dashboard, as `rel="alternate"`.
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/SceneResponse'
+          description: The Scene. `ETag` is its version.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+        '403':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app can't use Scenes (`40310`).
+        '404':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app has no Scene with this ID.
+      x-ua-pilot: true
+    patch:
+      operationId: update_scene
+      description: Replaces the fields of a Scene that the request includes, and keeps
+        the rest. Send the `ETag` from reading it as `If-Match` to refuse the update
+        if it has changed since. Messages that use the Scene send the updated one.
+      summary: Update a Scene
+      parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'The `ETag` from reading the Scene: the update is refused if
+          it has changed since.'
+      - in: path
+        name: scene_id
+        schema:
+          type: string
+        description: The Scene's `id`.
+        required: true
+      tags:
+      - scenes
+      requestBody:
+        content:
+          application/vnd.urbanairship+json:
+            schema:
+              $ref: '#/components/schemas/PatchedSceneUpdate'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSceneUpdate'
+      security:
+      - appToken:
+        - tpl:+w
+      responses:
+        '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: The Scene's version, to send as `If-Match` when updating
+                it.
+            Link:
+              schema:
+                type: string
+              description: The Scene in the dashboard, as `rel="alternate"`.
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/SceneResponse'
+          description: The Scene, updated. `ETag` is its new version.
+        '400':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The request body is invalid (`40000`); `details.path` names
+            the field.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+        '403':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app can't use Scenes (`40310`).
+        '404':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app has no Scene with this ID.
+        '409':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The Scene is being changed elsewhere (`40910`; try again),
+            or the request turns its push API access off (`40911`).
+        '412':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The Scene has changed since the `If-Match` version (`41210`).
+        '502':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The Scene's body couldn't be rendered (`50210`), or it couldn't
+            be saved for the push API (`50211`); try again.
+      x-ua-pilot: true
+    delete:
+      operationId: delete_scene
+      description: Archives a Scene, as deleting it in the dashboard does. A message
+        that already uses it can't be sent until its content is changed.
+      summary: Delete a Scene
+      parameters:
+      - in: path
+        name: scene_id
+        schema:
+          type: string
+        description: The Scene's `id`.
+        required: true
+      tags:
+      - scenes
+      security:
+      - appToken:
+        - tpl:+w
+      responses:
+        '200':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/DeletedResponse'
+          description: The Scene was deleted.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+        '403':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app can't use Scenes (`40310`).
+        '404':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app has no Scene with this ID.
+        '409':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The Scene is being changed elsewhere (`40910`); try again.
+        '502':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The Scene couldn't be deleted from the push API (`50211`);
+            try again.
+      x-ua-pilot: true
   /api/in-app-automations/{ref}/pause:
     post:
       operationId: pause_in_app_automation
@@ -1570,6 +1923,19 @@ components:
       required:
       - default_property
       type: object
+    DeletedResponse:
+      type: object
+      description: Confirmation that a Scene was deleted.
+      properties:
+        ok:
+          type: boolean
+          description: Always `true`.
+        operation_id:
+          type: string
+          description: The request's `X-Request-Id`, or an ID generated for it.
+      required:
+      - ok
+      - operation_id
     Delivery:
       type: object
       properties:
@@ -2750,6 +3116,45 @@ components:
         A message to create, or the parts of one to replace. A part left out
         keeps what the message has; `audience`, `delivery` and `content` can't be
         `null`.
+    PatchedSceneUpdate:
+      type: object
+      properties:
+        scene:
+          type: object
+          additionalProperties: {}
+          description: The Scene's cards (`content`) and its presentation `settings`.
+            Keys the API models are snake_case. The contents of style, media and action
+            settings are as the dashboard stores them, and will become snake_case
+            before this API leaves pilot.
+        name:
+          type:
+          - string
+          - 'null'
+          description: The Scene's name in the dashboard.
+          maxLength: 128
+          minLength: 1
+        description:
+          type:
+          - string
+          - 'null'
+          description: The Scene's description in the dashboard.
+          maxLength: 256
+          minLength: 1
+        title:
+          type:
+          - string
+          - 'null'
+          description: The title a message center message shows for the Scene.
+          minLength: 1
+        push_api_access:
+          type:
+          - boolean
+          - 'null'
+          description: Whether the Scene can be used as a `template_id` in `/api/push`
+            requests. Once turned on, it can't be turned off.
+      description: |-
+        Changes to a Scene. Each field included replaces the stored one; the rest
+        are kept.
     PreferenceCenterAction:
       type: object
       properties:
@@ -2901,6 +3306,16 @@ components:
           supported: '#/components/schemas/Message'
           unsupported: '#/components/schemas/UnsupportedMessage'
       description: A message. `api_support` says whether the API can read its settings.
+    ReadScene:
+      oneOf:
+      - $ref: '#/components/schemas/Scene'
+      - $ref: '#/components/schemas/UnsupportedScene'
+      discriminator:
+        propertyName: api_support
+        mapping:
+          supported: '#/components/schemas/Scene'
+          unsupported: '#/components/schemas/UnsupportedScene'
+      description: A Scene. `api_support` says whether the API can read its content.
     ResumeRequest:
       type: object
       description: When the resumed automation stops.
@@ -2914,6 +3329,157 @@ components:
             an offset is UTC. `null` runs it indefinitely.
       required:
       - end
+    Scene:
+      type: object
+      properties:
+        scene:
+          type: object
+          additionalProperties: {}
+          description: The Scene's cards (`content`) and its presentation `settings`.
+            Keys the API models are snake_case. The contents of style, media and action
+            settings are as the dashboard stores them, and will become snake_case
+            before this API leaves pilot.
+        id:
+          type: string
+          description: The Scene's ID, as used in its URL and as the `template_id`
+            of message center or landing page content.
+        name:
+          type: string
+          description: The Scene's name in the dashboard.
+        description:
+          type: string
+          description: The Scene's description in the dashboard.
+        title:
+          type:
+          - string
+          - 'null'
+          description: The title a message center message shows for the Scene. A Scene
+            with none can't be sent as message center; set one with an update.
+        push_api_access:
+          type: boolean
+          description: Whether the Scene can be used as a `template_id` in `/api/push`
+            requests. Once turned on, it can't be turned off.
+        created:
+          type: string
+          format: date-time
+          description: When the Scene was created, in UTC, e.g. `2026-03-01T09:30:00`.
+        last_updated:
+          type: string
+          format: date-time
+          description: When the Scene was last changed, in UTC, e.g. `2026-03-01T09:30:00`.
+        api_support:
+          enum:
+          - supported
+          type: string
+          description: Whether the API can read the Scene's content. An `unsupported`
+            Scene has no `scene` and can only be changed in the dashboard.
+      required:
+      - api_support
+      - created
+      - description
+      - id
+      - last_updated
+      - name
+      - push_api_access
+      - scene
+      - title
+      description: A Scene whose content the API can read.
+    SceneCreate:
+      type: object
+      properties:
+        scene:
+          type: object
+          additionalProperties: {}
+          description: The Scene's cards (`content`) and its presentation `settings`.
+            Keys the API models are snake_case. The contents of style, media and action
+            settings are as the dashboard stores them, and will become snake_case
+            before this API leaves pilot.
+        name:
+          type: string
+          description: The Scene's name in the dashboard.
+          maxLength: 128
+          minLength: 1
+        description:
+          type: string
+          description: The Scene's description in the dashboard.
+          maxLength: 256
+          minLength: 1
+        title:
+          type:
+          - string
+          - 'null'
+          description: The title a message center message shows for the Scene. Defaults
+            to `name`.
+          minLength: 1
+        push_api_access:
+          type: boolean
+          default: false
+          description: Whether the Scene can be used as a `template_id` in `/api/push`
+            requests. Once turned on, it can't be turned off.
+      required:
+      - description
+      - name
+      - scene
+      description: A new Scene.
+    SceneListResponse:
+      type: object
+      description: One page of Scenes.
+      properties:
+        ok:
+          type: boolean
+          description: Always `true`.
+        operation_id:
+          type: string
+          description: The request's `X-Request-Id`, or an ID generated for it.
+        count:
+          type: integer
+          description: The number of records on this page.
+        total_count:
+          type: integer
+          description: The number of records across all of the pages.
+        next_page:
+          type:
+          - string
+          - 'null'
+          format: uri
+          description: The next page's URL, if there is one.
+        prev_page:
+          type:
+          - string
+          - 'null'
+          format: uri
+          description: The previous page's URL, if there is one.
+        scenes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReadScene'
+          description: The page's Scenes.
+      required:
+      - count
+      - next_page
+      - ok
+      - operation_id
+      - prev_page
+      - scenes
+      - total_count
+    SceneResponse:
+      type: object
+      description: A Scene.
+      properties:
+        ok:
+          type: boolean
+          description: Always `true`.
+        operation_id:
+          type: string
+          description: The request's `X-Request-Id`, or an ID generated for it.
+        scene:
+          allOf:
+          - $ref: '#/components/schemas/ReadScene'
+          description: The Scene.
+      required:
+      - ok
+      - operation_id
+      - scene
     ScheduledTime:
       type: object
       properties:
@@ -3381,6 +3947,55 @@ components:
       description: |-
         Open channel content the API can't read. Change it in the dashboard, or
         replace it by writing another.
+    UnsupportedScene:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The Scene's ID, as used in its URL and as the `template_id`
+            of message center or landing page content.
+        name:
+          type: string
+          description: The Scene's name in the dashboard.
+        description:
+          type: string
+          description: The Scene's description in the dashboard.
+        title:
+          type:
+          - string
+          - 'null'
+          description: The title a message center message shows for the Scene. A Scene
+            with none can't be sent as message center; set one with an update.
+        push_api_access:
+          type: boolean
+          description: Whether the Scene can be used as a `template_id` in `/api/push`
+            requests. Once turned on, it can't be turned off.
+        created:
+          type: string
+          format: date-time
+          description: When the Scene was created, in UTC, e.g. `2026-03-01T09:30:00`.
+        last_updated:
+          type: string
+          format: date-time
+          description: When the Scene was last changed, in UTC, e.g. `2026-03-01T09:30:00`.
+        api_support:
+          enum:
+          - unsupported
+          type: string
+          description: Whether the API can read the Scene's content. An `unsupported`
+            Scene has no `scene` and can only be changed in the dashboard.
+      required:
+      - api_support
+      - created
+      - description
+      - id
+      - last_updated
+      - name
+      - push_api_access
+      - title
+      description: |-
+        A Scene whose content the API can't read. View and change it in the
+        dashboard.
     UnsupportedSms:
       type: object
       properties:

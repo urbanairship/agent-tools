@@ -40,7 +40,7 @@ from .pilot import PILOT_ACCEPT, opt_in_required, pilot_apis_enabled
 SPEC_PATH = Path(__file__).parent.parent / "resources" / "api" / "public-openapi.yaml"
 
 # The paths whose operations become tools.
-_TOOL_PATHS = r"^/api/(messages|in-app-automations)/"
+_TOOL_PATHS = r"^/api/(content|messages|in-app-automations)/"
 # A path item's other keys, e.g. `parameters`, aren't operations.
 _HTTP_METHODS = frozenset({"get", "put", "post", "delete", "options", "head", "patch", "trace"})
 
@@ -105,6 +105,33 @@ _START_SUGGESTIONS = {
     40917: "The app is at its limit of active in-app automations. Pause another automation before starting this one.",
 }
 
+_SCENES_SUGGESTIONS: Dict[int, str] = {
+    40000: "Check `details.path` for the field at fault and fix the request body. `scene` "
+    'takes only `content` and `settings`; see get_skill("scene-design") for their shapes.',
+    40001: "Check the query: `sort` is last_updated, created or name, and `order` is asc or desc.",
+    40010: "The Scene's content passed the schema but can't be rendered. Fix the field in "
+    "`details.path`, as `details.error` says, then save again.",
+    40101: _missing_scope("Content (`tpl`)"),
+    40310: "The app can't use Scenes: its account doesn't include them, or they're off for "
+    "the app. Tell the user; their Airship account manager can turn them on.",
+    40401: "Check the Scene's `id`, and that it belongs to a Scene in this app.",
+    40601: _PILOT_REQUIRED,
+    40910: "The Scene is being changed elsewhere, e.g. in the dashboard. Read it again and retry.",
+    40911: "Push API access can't be turned off once it's on. Leave `push_api_access` out.",
+    41210: "The Scene changed since it was read. Get it again, reapply the change to what's "
+    "there now, and update with its new `etag` as `If-Match`.",
+    50000: _UNEXPECTED_ERROR,
+    50210: "Airship couldn't render the Scene. Retry; if it keeps failing, contact Airship "
+    "support with the operation_id.",
+    50211: "The Scene couldn't be saved for the push API. Retry; if it keeps failing, contact "
+    "Airship support with the operation_id.",
+}
+
+_SCENES_WRITE_NOTE = (
+    "This changes the app's Scenes, and messages that use the Scene send the changed one: "
+    'confirm with the user before calling. See get_skill("scene-design") before writing '
+    "`scene`."
+)
 _MESSAGES_WRITE_NOTE = "This changes the app's messages: confirm with the user before calling."
 _AUTOMATION_NOTE = (
     "This changes what users see: confirm with the user before calling. Automations that "
@@ -140,6 +167,15 @@ class _ToolSettings:
 
 # One entry per operation under `_TOOL_PATHS`; `openapi_provider` refuses to start otherwise.
 _TOOLS: Dict[str, _ToolSettings] = {
+    "list_scenes": _ToolSettings(_SCENES_SUGGESTIONS),
+    "get_scene": _ToolSettings(_SCENES_SUGGESTIONS),
+    "create_scene": _ToolSettings(_SCENES_SUGGESTIONS, _SCENES_WRITE_NOTE),
+    "update_scene": _ToolSettings(_SCENES_SUGGESTIONS, _SCENES_WRITE_NOTE),
+    "delete_scene": _ToolSettings(
+        _SCENES_SUGGESTIONS,
+        "This deletes the Scene, and a message that uses it can't be sent until its "
+        "content is changed: confirm with the user before calling.",
+    ),
     "list_messages": _ToolSettings(_MESSAGES_SUGGESTIONS),
     "get_message": _ToolSettings(_MESSAGES_SUGGESTIONS),
     "create_message": _ToolSettings(_MESSAGES_SUGGESTIONS, _MESSAGES_WRITE_NOTE),

@@ -19,6 +19,7 @@
     "./skills/api/open-channel-registration",
     "./skills/api/push-notification",
     "./skills/api/reports",
+    "./skills/api/scene-design",
     "./skills/api/sequence-entry",
     "./skills/api/sms-lookup",
     "./skills/api/sms-registration",

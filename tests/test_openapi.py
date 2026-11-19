@@ -35,6 +35,15 @@ AUTOMATION_TOOLS = {
     "resume_in_app_automation",
     "start_in_app_automation",
 }
+SCENE_TOOLS = {
+    "list_scenes",
+    "get_scene",
+    "create_scene",
+    "update_scene",
+    "delete_scene",
+}
+ALL_TOOLS = MESSAGES_TOOLS | AUTOMATION_TOOLS | SCENE_TOOLS
+SCENE_ID = "2f0c6a3e-5b1d-4c8e-9a7f-1d2e3f4a5b6c"
 
 
 async def _call(mcp: Client, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -84,7 +93,7 @@ def test_automation_ref_refuses_anything_else(automation: str) -> None:
 
 
 async def test_tools_are_the_schemas_operations(mcp: Client) -> None:
-    assert set(await _schemas(mcp)) == MESSAGES_TOOLS | AUTOMATION_TOOLS
+    assert set(await _schemas(mcp)) == ALL_TOOLS
 
 
 async def test_write_tools_carry_the_message_schema(mcp: Client) -> None:
@@ -93,6 +102,16 @@ async def test_write_tools_carry_the_message_schema(mcp: Client) -> None:
     for tool in ("create_message", "update_message"):
         assert {"name", "audience", "delivery", "content"} <= set(schemas[tool]["properties"])
         assert schemas[tool].get("$defs"), tool
+
+
+async def test_scene_write_tools_carry_the_scene_schema(mcp: Client) -> None:
+    schemas = await _schemas(mcp)
+
+    fields = {"name", "description", "title", "push_api_access", "scene"}
+    assert fields <= set(schemas["create_scene"]["properties"])
+    assert {"name", "description", "scene"} <= set(schemas["create_scene"]["required"])
+    assert fields | {"scene_id", "If-Match"} <= set(schemas["update_scene"]["properties"])
+    assert schemas["update_scene"]["required"] == ["scene_id"]
 
 
 async def test_validate_tools_take_the_body_as_one_object(mcp: Client) -> None:
@@ -119,10 +138,13 @@ async def test_automation_tools_take_an_automation_in_place_of_ref(mcp: Client) 
 async def test_tools_that_change_things_ask_for_confirmation(mcp: Client) -> None:
     descriptions = {tool.name: tool.description or "" for tool in await mcp.list_tools()}
 
-    changing = {"create_message", "update_message"} | AUTOMATION_TOOLS
+    changing = (
+        {"create_message", "update_message", "create_scene", "update_scene", "delete_scene"}
+        | AUTOMATION_TOOLS
+    )
     for tool in changing:
         assert "confirm with the user" in descriptions[tool], tool
-    for tool in MESSAGES_TOOLS - changing:
+    for tool in ALL_TOOLS - changing:
         assert "confirm with the user" not in descriptions[tool], tool
 
 
@@ -174,15 +196,16 @@ async def test_opting_in_lists_pilot_tools(
 
     listed, result = await _list_and_call()
 
-    assert listed == MESSAGES_TOOLS | AUTOMATION_TOOLS
+    assert listed == ALL_TOOLS
     assert not result.is_error
 
 
 async def test_pilot_tools_send_the_pilot_accept(mcp: Client, airship: FakeAirship) -> None:
     await _call(mcp, "get_message", {"message_key": MESSAGE_KEY})
     await _call(mcp, "pause_in_app_automation", {"automation": KEY})
+    await _call(mcp, "get_scene", {"scene_id": SCENE_ID})
 
-    assert [request.headers["Accept"] for request in airship.requests] == [PILOT_ACCEPT] * 2
+    assert [request.headers["Accept"] for request in airship.requests] == [PILOT_ACCEPT] * 3
 
 
 async def test_other_tools_are_listed_and_keep_the_clients_accept(
@@ -194,7 +217,7 @@ async def test_other_tools_are_listed_and_keep_the_clients_accept(
 
     listed, result = await _list_and_call()
 
-    assert listed == MESSAGES_TOOLS | AUTOMATION_TOOLS
+    assert listed == ALL_TOOLS
     assert not result.is_error
     assert airship.requests[0].headers["Accept"] == api.client.headers["Accept"]
 
@@ -273,6 +296,33 @@ async def test_update_sends_if_match(mcp: Client, airship: FakeAirship) -> None:
     assert airship.last_body == {"name": "New"}
 
 
+async def test_scene_tools_send_their_requests(mcp: Client, airship: FakeAirship) -> None:
+    scene = {"content": {"cards": []}, "settings": {"style": "modal"}}
+
+    await _call(mcp, "list_scenes", {"name": "Welcome", "sort": "name"})
+    await _call(
+        mcp,
+        "create_scene",
+        {"name": "Welcome", "description": "Greets new users", "scene": scene},
+    )
+    created_body = airship.last_body
+    await _call(
+        mcp, "update_scene", {"scene_id": SCENE_ID, "If-Match": '"1"', "title": "Hi"}
+    )
+    updated_body = airship.last_body
+    await _call(mcp, "delete_scene", {"scene_id": SCENE_ID})
+
+    listed, created, updated, deleted = airship.requests
+    assert listed.url.path == "/api/content/scenes"
+    assert dict(listed.url.params) == {"name": "Welcome", "sort": "name"}
+    assert (created.method, created.url.path) == ("POST", "/api/content/scenes")
+    assert created_body == {"name": "Welcome", "description": "Greets new users", "scene": scene}
+    assert (updated.method, updated.url.path) == ("PATCH", f"/api/content/scenes/{SCENE_ID}")
+    assert updated.headers["If-Match"] == '"1"'
+    assert updated_body == {"title": "Hi"}
+    assert (deleted.method, deleted.url.path) == ("DELETE", f"/api/content/scenes/{SCENE_ID}")
+
+
 @pytest.mark.parametrize(
     ("tool", "arguments", "suggestion"),
     [
@@ -285,6 +335,11 @@ async def test_update_sends_if_match(mcp: Client, airship: FakeAirship) -> None:
             "pause_in_app_automation",
             {"automation": KEY},
             "Only an active or pending automation can be paused",
+        ),
+        (
+            "update_scene",
+            {"scene_id": SCENE_ID, "push_api_access": False},
+            "Push API access can't be turned off",
         ),
     ],
 )
