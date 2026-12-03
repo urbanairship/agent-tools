@@ -108,7 +108,11 @@ Each card is one screen. A Scene has 1–20.
 - `direction` is how `content_items` flow: `"vertical"` (almost always),
   `"horizontal"`, or `"stacked"` (layered on top of each other).
 - `background` takes `color` and `opacity`, plus optional `media` (an image
-  behind the whole screen; see *Media* in `content-items.md`). No other keys.
+  behind the whole screen; see *Media* in `content-items.md`). Write only
+  those. A Scene made in the dashboard can carry more keys (`id`, `media_fit`,
+  `cropped_position`, `background_enabled`, `video_control`, `mode`, `layers`);
+  when you edit a Scene you read, send them back unchanged rather than
+  dropping them.
 - `content_items` is never empty: the dashboard reports a screen with no items
   and no background image as an error.
 
