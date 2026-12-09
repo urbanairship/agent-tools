@@ -51,6 +51,13 @@ jobs:
             echo "$DELIMITER"
           } >> "$GITHUB_OUTPUT"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build the Claude Desktop extension bundle
+        run: npx -y @anthropic-ai/mcpb@2.1.2 pack . airship-mcp.mcpb
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -59,3 +66,5 @@ jobs:
           body: ${{ steps.notes.outputs.NOTES }}
           draft: false
           prerelease: false
+          files: airship-mcp.mcpb
+          fail_on_unmatched_files: true
