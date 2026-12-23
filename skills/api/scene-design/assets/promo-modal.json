@@ -1,12 +1,12 @@
 {
   "settings": {
     "style": "modal",
-    "showDismissButton": "show",
-    "dismissButtonColor": "#1D1D1F",
-    "borderRadius": 20,
-    "shadeColor": "#000000",
-    "shadeOpacity": {"lightmode": 40, "darkmode": 40},
-    "dismissOnTouchOutside": true
+    "show_dismiss_button": "show",
+    "dismiss_button_color": "#1D1D1F",
+    "border_radius": 20,
+    "shade_color": "#000000",
+    "shade_opacity": {"lightmode": 40, "darkmode": 40},
+    "dismiss_on_touch_outside": true
   },
   "content": {
     "cards": [
@@ -174,7 +174,7 @@
                 "draft": "Not now",
                 "preview": "Not now",
                 "alt_text": "Not now",
-                "action": {"type": "dismiss", "tagActions": []}
+                "action": {"type": "dismiss", "tag_actions": []}
               },
               {
                 "id": "offer-shop",
@@ -200,8 +200,8 @@
                 "alt_text": "Shop now",
                 "action": {
                   "type": "url",
-                  "data": {"draftUrl": "https://www.example.com/shop", "validUrl": "https://www.example.com/shop"},
-                  "tagActions": []
+                  "data": {"draft_url": "https://www.example.com/shop", "valid_url": "https://www.example.com/shop"},
+                  "tag_actions": []
                 }
               }
             ]

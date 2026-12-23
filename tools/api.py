@@ -73,6 +73,8 @@ Call cleanup() on shutdown to close the client and cancel the refresh task.
 import asyncio
 import os
 import sys
+from urllib.parse import unquote, urlsplit
+
 import httpx
 from typing import Dict, Any, Optional
 from pydantic import ValidationError
@@ -194,12 +196,15 @@ _AUDIENCE_COMPOSERS = ("or", "and", "not")
 
 def _is_broadcast(node: Any) -> bool:
     """True if `node` is or transitively contains an Airship broadcast selector."""
-    if node == "all":
+    if isinstance(node, str) and node.lower() == "all":
         return True
     if isinstance(node, dict):
-        if node.get("all"):
-            return True
-        return any(_is_broadcast(node[k]) for k in _AUDIENCE_COMPOSERS if k in node)
+        # Checked key by key: `OR` and `or` can both be present.
+        return any(
+            (key.lower() == "all" and bool(value))
+            or (key.lower() in _AUDIENCE_COMPOSERS and _is_broadcast(value))
+            for key, value in node.items()
+        )
     if isinstance(node, list):
         return any(_is_broadcast(c) for c in node)
     return False
@@ -895,6 +900,16 @@ async def call_airship_api(
                 "error": "broadcast_blocked",
                 "message": "call_airship_api does not allow broadcast audience (audience: 'all'). Use a targeted audience: tag, channel ID, named user, or segment.",
             }
+
+    # A drafted message's audience isn't in this request, so it can't be checked here.
+    if method == "POST" and {"composer", "send"} <= set(
+        unquote(urlsplit(path).path).split("/")
+    ):
+        return {
+            "status": "error",
+            "error": "send_from_dashboard",
+            "message": "call_airship_api can't send a drafted message. The user reviews and sends it from the dashboard.",
+        }
 
     request_headers = {"X-UA-Appkey": auth.app_key}
     if headers:

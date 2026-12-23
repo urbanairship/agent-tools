@@ -100,7 +100,7 @@ Leave phone number fields to the dashboard unless the user gives you that.
 ## Submitting
 
 - Any screen flow that collects answers needs a submit button: a `button`
-  whose action is `{"type": "submit_feedback", "data": ..., "tagActions": []}`.
+  whose action is `{"type": "submit_feedback", "data": ..., "tag_actions": []}`.
   `next` only navigates and loses the answers.
 - A Scene has **one** submit button, on the last screen that has a question
   or input: a screen before that would submit before the later answers. Put

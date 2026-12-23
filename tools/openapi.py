@@ -40,7 +40,8 @@ from .pilot import PILOT_ACCEPT, opt_in_required, pilot_apis_enabled
 SPEC_PATH = Path(__file__).parent.parent / "resources" / "api" / "public-openapi.yaml"
 
 # The paths whose operations become tools.
-_TOOL_PATHS = r"^/api/(content|messages|in-app-automations)/"
+# Sending a drafted message is left out: the user sends it from the dashboard.
+_TOOL_PATHS = r"^/api/(content|messages|in-app-automations)/(?!.*/send$)"
 # A path item's other keys, e.g. `parameters`, aren't operations.
 _HTTP_METHODS = frozenset({"get", "put", "post", "delete", "options", "head", "patch", "trace"})
 
@@ -75,6 +76,7 @@ _MESSAGES_SUGGESTIONS: Dict[int, str] = {
     40911: "The API can't read this message's settings. Change it in the dashboard instead.",
     40912: "The app's account restricts messages to user groups, so messages can't be created through the API. Create it in the dashboard.",
     40913: "The message uses external data feeds, so its delivery can't be changed through the API. Leave `delivery` out of the update, or change it in the dashboard.",
+    40914: "The app's account restricts messages to user groups, so messages can't be updated through the API. Change it in the dashboard.",
     41210: "The message changed since it was read. Get it again, reapply the change to what's there now, and update with its new `etag` as `If-Match`.",
     50000: _UNEXPECTED_ERROR,
 }

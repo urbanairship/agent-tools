@@ -63,7 +63,7 @@ prompts `"2"`.
 
 - Keep one background color across every screen of a Scene, and one style per
   button role.
-- Set `dismissButtonColor` to contrast with what's under the X (the
+- Set `dismiss_button_color` to contrast with what's under the X (the
   background, or a hero image's top corner).
 
 ## Shape

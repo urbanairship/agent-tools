@@ -133,8 +133,9 @@ paths:
             application/vnd.urbanairship+json:
               schema:
                 $ref: '#/components/schemas/PublicError'
-          description: The request body is invalid (`40000`); `details.path` names
-            the field.
+          description: The request body is invalid (`40000`), or its `scene` fits
+            the API's model but can't be rendered (`40010`); `details.path` names
+            the field and `details.error` says why.
         '401':
           content:
             application/vnd.urbanairship+json:
@@ -263,8 +264,9 @@ paths:
             application/vnd.urbanairship+json:
               schema:
                 $ref: '#/components/schemas/PublicError'
-          description: The request body is invalid (`40000`); `details.path` names
-            the field.
+          description: The request body is invalid (`40000`), or its `scene` fits
+            the API's model but can't be rendered (`40010`); `details.path` names
+            the field and `details.error` says why.
         '401':
           content:
             application/vnd.urbanairship+json:
@@ -790,15 +792,106 @@ paths:
             application/vnd.urbanairship+json:
               schema:
                 $ref: '#/components/schemas/PublicError'
-          description: The message isn't a draft (`40910`), its settings can't be
-            read through the API (`40911`), or the request replaces `delivery` on
-            a message that uses external data feeds (`40913`).
+          description: The app's account restricts messages to user groups, so messages
+            can't be updated through the API (`40914`). The message isn't a draft
+            (`40910`), its settings can't be read through the API (`40911`), or the
+            request replaces `delivery` on a message that uses external data feeds
+            (`40913`).
         '412':
           content:
             application/vnd.urbanairship+json:
               schema:
                 $ref: '#/components/schemas/PublicError'
           description: The message has changed since the `If-Match` version (`41210`).
+      x-ua-pilot: true
+  /api/messages/composer/{message_key}/send:
+    post:
+      operationId: send_message
+      description: 'Sends a draft message as it''s stored, as the dashboard''s Send
+        does: now, or on its schedule if its `delivery` has one. Validate the draft
+        first to see what would stop it. Once sent, the message is no longer a draft
+        and can''t be sent or updated again. Send the `ETag` from reading it as `If-Match`
+        to refuse the send if it has changed since.'
+      summary: Send a message
+      parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: 'The `ETag` from reading the message: the send is refused if
+          it has changed since.'
+      - in: path
+        name: message_key
+        schema:
+          type: string
+        description: 'The message''s key: its `id`.'
+        required: true
+      tags:
+      - messages
+      security:
+      - appToken:
+        - msg:+w
+        - psh:+w
+      responses:
+        '200':
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: The message's version, to send as `If-Match` when updating
+                it.
+            Link:
+              schema:
+                type: string
+              description: The message in the dashboard, as `rel="alternate"`.
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+          description: The message, sent or scheduled.
+        '401':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The token is missing or invalid, or lacks the operation's scope.
+        '404':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The app has no message with this key.
+        '409':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The message can't be sent, and wasn't. It isn't a draft (`40915`).
+            Its settings, or part of them, can't be read through the API (`40916`).
+            The app's account restricts messages to user groups (`40917`). It breaks
+            a rule validating it reports as an error (`40918`). It's a variant of
+            an experiment group (`40919`), a draft of changes to a published message
+            (`40920`), or in an approval workflow, which a reviewer sends from the
+            dashboard (`40921`). The app has used its retargeting quota (`40922`),
+            or the message gives no date to count against it (`40923`). Its settings
+            couldn't be turned into a push (`40924`), or the push API refused it (`40925`).
+            It's being sent or changed elsewhere (`40926`).
+        '412':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: The message has changed since the `If-Match` version (`41210`).
+        '502':
+          content:
+            application/vnd.urbanairship+json:
+              schema:
+                $ref: '#/components/schemas/PublicError'
+          description: 'The push API failed (`50212`), or couldn''t be reached or
+            dropped the connection (`50210`), and the message is still a draft; after
+            a dropped connection the push may have gone out, so check before sending
+            again. Or it didn''t answer in time (`50211`): the message may have been
+            sent, and is marked sent.'
       x-ua-pilot: true
   /api/messages/composer/{message_key}/validate:
     post:
@@ -1889,6 +1982,7 @@ components:
             - time_sensitive
             - scheduled_summary
             - email_domain
+            - rcs_enabled
             type: string
           - items:
               enum:
@@ -1916,6 +2010,7 @@ components:
               - time_sensitive
               - scheduled_summary
               - email_domain
+              - rcs_enabled
               type: string
             minItems: 1
             type: array
@@ -3122,10 +3217,14 @@ components:
         scene:
           type: object
           additionalProperties: {}
-          description: The Scene's cards (`content`) and its presentation `settings`.
-            Keys the API models are snake_case. The contents of style, media and action
-            settings are as the dashboard stores them, and will become snake_case
-            before this API leaves pilot.
+          description: 'The Scene''s cards (`content`) and its presentation `settings`.
+            Keys are snake_case. An object the editor owns the keys of, such as a
+            design, media or action, keeps a key the API doesn''t know; a card or
+            an item rejects one. A few parts are as the dashboard stores them, in
+            its own spelling: the payloads inside a card''s `options`, a card''s `branching_logic`,
+            a question''s `attribute`, the `data` of a legacy action and the list
+            of a subscription change. Replaces the Scene''s cards; `settings` replaces
+            its settings, and leaving `settings` out keeps them.'
         name:
           type:
           - string
@@ -3335,10 +3434,13 @@ components:
         scene:
           type: object
           additionalProperties: {}
-          description: The Scene's cards (`content`) and its presentation `settings`.
-            Keys the API models are snake_case. The contents of style, media and action
-            settings are as the dashboard stores them, and will become snake_case
-            before this API leaves pilot.
+          description: 'The Scene''s cards (`content`) and its presentation `settings`.
+            Keys are snake_case. An object the editor owns the keys of, such as a
+            design, media or action, keeps a key the API doesn''t know; a card or
+            an item rejects one. A few parts are as the dashboard stores them, in
+            its own spelling: the payloads inside a card''s `options`, a card''s `branching_logic`,
+            a question''s `attribute`, the `data` of a legacy action and the list
+            of a subscription change.'
         id:
           type: string
           description: The Scene's ID, as used in its URL and as the `template_id`
@@ -3390,10 +3492,13 @@ components:
         scene:
           type: object
           additionalProperties: {}
-          description: The Scene's cards (`content`) and its presentation `settings`.
-            Keys the API models are snake_case. The contents of style, media and action
-            settings are as the dashboard stores them, and will become snake_case
-            before this API leaves pilot.
+          description: 'The Scene''s cards (`content`) and its presentation `settings`.
+            Keys are snake_case. An object the editor owns the keys of, such as a
+            design, media or action, keeps a key the API doesn''t know; a card or
+            an item rejects one. A few parts are as the dashboard stores them, in
+            its own spelling: the payloads inside a card''s `options`, a card''s `branching_logic`,
+            a question''s `attribute`, the `data` of a legacy action and the list
+            of a subscription change.'
         name:
           type: string
           description: The Scene's name in the dashboard.

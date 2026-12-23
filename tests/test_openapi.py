@@ -296,6 +296,28 @@ async def test_update_sends_if_match(mcp: Client, airship: FakeAirship) -> None:
     assert airship.last_body == {"name": "New"}
 
 
+async def test_sending_a_drafted_message_is_not_a_tool(mcp: Client) -> None:
+    assert "/api/messages/composer/{message_key}/send" in openapi.load_spec()["paths"]
+    assert "send_message" not in {tool.name for tool in await mcp.list_tools()}
+
+
+@pytest.mark.parametrize(
+    ("audience", "broadcast"),
+    [
+        ("all", True),
+        ("ALL", True),
+        ({"or": [{"tag": "vip"}, "all"]}, True),
+        ({"OR": [{"tag": "vip"}, "ALL"]}, True),
+        ({"OR": ["all"], "or": [{"tag": "vip"}]}, True),
+        ({"ALL": True}, True),
+        ({"OR": [{"tag": "ALL"}]}, False),
+        ({"OR": [{"tag": "vip"}]}, False),
+    ],
+)
+def test_broadcasts_are_found_whatever_the_case(audience: Any, broadcast: bool) -> None:
+    assert api._is_broadcast(audience) is broadcast
+
+
 async def test_scene_tools_send_their_requests(mcp: Client, airship: FakeAirship) -> None:
     scene = {"content": {"cards": []}, "settings": {"style": "modal"}}
 

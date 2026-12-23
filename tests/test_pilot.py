@@ -63,3 +63,26 @@ async def test_call_airship_api_sends_the_pilot_accept_when_opted_in(
 
     assert result["status"] == "success"
     assert airship.requests[0].headers["Accept"] == PILOT_ACCEPT
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/messages/composer/KEY/send",
+        "/api/messages/composer/KEY/send/",
+        "/api/messages/composer/KEY/%73end?x=1",
+        "/api/messages/composer/KEY/send/.",
+        "/api/messages/composer/KEY/send/x/%2e%2e",
+        "/api/messages/.//composer/KEY/send",
+        "/api/messages/composer//../KEY/send",
+        "/api/messages/composer/KEY/send//..",
+        "https://api.example.test/api/messages/composer/KEY/send",
+    ],
+)
+async def test_call_airship_api_cannot_send_a_drafted_message(
+    airship: FakeAirship, pilot_apis: None, path: str
+) -> None:
+    result = await api.call_airship_api("POST", path, headers={"Accept": PILOT_ACCEPT})
+
+    assert result["error"] == "send_from_dashboard"
+    assert airship.requests == []

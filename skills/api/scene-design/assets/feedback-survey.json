@@ -1,11 +1,11 @@
 {
   "settings": {
     "style": "fullscreen",
-    "showDismissButton": "show",
-    "dismissButtonColor": "#1D1D1F",
-    "respectSafeArea": true,
-    "enableSwipe": false,
-    "showIndicators": false
+    "show_dismiss_button": "show",
+    "dismiss_button_color": "#1D1D1F",
+    "respect_safe_area": true,
+    "enable_swipe": false,
+    "show_indicators": false
   },
   "content": {
     "cards": [
@@ -167,7 +167,7 @@
                 "draft": "Submit",
                 "preview": "Submit",
                 "alt_text": "Submit your feedback",
-                "action": {"type": "submit_feedback", "data": "next-screen", "tagActions": []}
+                "action": {"type": "submit_feedback", "data": "next-screen", "tag_actions": []}
               }
             ]
           }
@@ -260,7 +260,7 @@
                 "draft": "Done",
                 "preview": "Done",
                 "alt_text": "Close",
-                "action": {"type": "dismiss", "tagActions": []}
+                "action": {"type": "dismiss", "tag_actions": []}
               }
             ]
           }

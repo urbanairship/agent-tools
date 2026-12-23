@@ -6,21 +6,14 @@ renderable examples; start from the closest one rather than from scratch.
 
 ## Spelling
 
-Keys are spelled two ways.
+Keys are snake_case everywhere: `content_items`, `alt_text`,
+`show_dismiss_button`, `draft_url`, `tag_actions`, `font_style`. The API
+refuses the camelCase spelling of a key it knows.
 
-- **Fields the API names are snake_case**: `content_items`, `alt_text`,
-  `media_fit`, `response_required`, `responses_design`, `placeholder_draft`,
-  `is_valid`, and every other item and screen field in these references.
-- **Free-form objects keep the keys shown in these references**, which the
-  API passes through as the dashboard stores them: `settings`, every
-  `design`, `media`, `action`, `size`, an NPS item's `scale`, and
-  `rating.design`. `settings`, `media`, and `action` are camelCase
-  (`showDismissButton`, `draftUrl`, `tagActions`); `design` objects are
-  snake_case (`font_style`, `text_color`).
-
-The API rejects a misspelled name it defines, but doesn't check what's inside
-a free-form object: a mistake there surfaces when the Scene is rendered, or
-not at all. Copy those shapes exactly.
+**Free-form objects** are `settings`, every `design`, `media`, `action`,
+`size`, an NPS item's `scale`, and `rating.design`. The API keeps a key it
+doesn't know in one of these instead of refusing it, so a mistyped key can be
+saved without having any effect. Copy those shapes exactly.
 
 ## Rules that apply everywhere
 
@@ -63,17 +56,17 @@ don't send them.
 | Field | Value |
 |---|---|
 | `style` | `"modal"` or `"fullscreen"` (see below). Default `"fullscreen"`. |
-| `showDismissButton` | `"show"`, or `"hide"` for no X. The X in the top-end corner of Modal and Fullscreen Scenes. A Scene without an X needs a button that dismisses it. |
-| `dismissButtonColor` | Hex. Must contrast with whatever sits under the X. |
-| `dismissButtonSize` | Number, default `48`. |
-| `borderRadius` | Number. Modal corner radius; `16`–`24` reads as a modern card. |
-| `shadeColor`, `shadeOpacity` | Modal backdrop: hex + opacity object. Always set both: without them the backdrop is opaque black, hiding the app. `40` is a typical opacity. |
-| `dismissOnTouchOutside` | Boolean. Modal only. |
-| `respectSafeArea` | Boolean. Set it to `true`. |
-| `enableSwipe` | Boolean. Lets users swipe between screens. When `false`, every screen but the last needs a `next` (or submit) button. |
-| `showIndicators` | Boolean. Page dots for multi-screen Scenes. |
-| `indicatorsColor` | `{"active": {"color", "opacity"}, "inactive": {"color", "opacity"}}`. Set both to contrast with the background when indicators show. |
-| `autoSwipe` | `{"duration": 1–60, "finalAction": "dismiss" \| "loop" \| "nothing"}`. Story-style auto-advance, with a progress bar in place of the dots. Don't combine it with questions or NPS. |
+| `show_dismiss_button` | `"show"`, or `"hide"` for no X. The X in the top-end corner of Modal and Fullscreen Scenes. A Scene without an X needs a button that dismisses it. |
+| `dismiss_button_color` | Hex. Must contrast with whatever sits under the X. |
+| `dismiss_button_size` | Number, default `48`. |
+| `border_radius` | Number. Modal corner radius; `16`–`24` reads as a modern card. |
+| `shade_color`, `shade_opacity` | Modal backdrop: hex + opacity object. Always set both: without them the backdrop is opaque black, hiding the app. `40` is a typical opacity. |
+| `dismiss_on_touch_outside` | Boolean. Modal only. |
+| `respect_safe_area` | Boolean. Set it to `true`. |
+| `enable_swipe` | Boolean. Lets users swipe between screens. When `false`, every screen but the last needs a `next` (or submit) button. |
+| `show_indicators` | Boolean. Page dots for multi-screen Scenes. |
+| `indicators_color` | `{"active": {"color", "opacity"}, "inactive": {"color", "opacity"}}`. Set both to contrast with the background when indicators show. |
+| `auto_swipe` | `{"duration": 1–60, "final_action": "dismiss" \| "loop" \| "nothing"}`. Story-style auto-advance, with a progress bar in place of the dots. Don't combine it with questions or NPS. |
 
 **Formats**
 

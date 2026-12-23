@@ -61,7 +61,7 @@ a button missing colors renders as a faded grey pill.
 ```
 
 Optional `action` makes the text a link: a `url` or `no_action` action from
-the table below, **without** `tagActions`.
+the table below, **without** `tag_actions`.
 
 ## `button`
 
@@ -73,7 +73,7 @@ the table below, **without** `tagActions`.
   "design": { ...button design },
   "text": "Get started", "draft": "Get started", "preview": "Get started",
   "alt_text": "Get started",
-  "action": {"type": "next", "tagActions": []}
+  "action": {"type": "next", "tag_actions": []}
 }
 ```
 
@@ -81,17 +81,17 @@ the table below, **without** `tagActions`.
 
 ## Actions
 
-A button's `action` is `{"type": ..., "tagActions": []}`, plus `data` for the
-types that take it. `tagActions` is always present, usually empty. For a type
+A button's `action` is `{"type": ..., "tag_actions": []}`, plus `data` for the
+types that take it. `tag_actions` is always present, usually empty. For a type
 with no `data`, leave `data` out.
 
 | `type` | `data` | Does |
 |---|---|---|
 | `next` / `previous` | — | Moves between screens. Not `next` on the last screen or `previous` on the first. |
 | `dismiss` | — | Closes the Scene |
-| `url` | `{"draftUrl": "https://…", "validUrl": "https://…"}` (same string twice) | Opens a web page or deep link |
-| `share` | `{"draftText": "…", "validText": "…"}` | Opens the share sheet |
-| `clipboard` | `{"draftText": "…", "validText": "…"}` | Copies the text, e.g. a promo code |
+| `url` | `{"draft_url": "https://…", "valid_url": "https://…"}` (same string twice) | Opens a web page or deep link |
+| `share` | `{"draft_text": "…", "valid_text": "…"}` | Opens the share sheet |
+| `clipboard` | `{"draft_text": "…", "valid_text": "…"}` | Copies the text, e.g. a promo code |
 | `push_opt_in` | — | Asks for notification permission |
 | `location_opt_in` | — | Asks for location permission |
 | `app_settings` | — | Opens the app's system settings |
@@ -108,13 +108,13 @@ Use `submit_feedback` on the button that ends a survey or form; see
   "id": "hero", "category": "media",
   "margin": {"top": 0, "bottom": 0, "start": 0, "end": 0},
   "size": {"width": {"value": 100, "unit": "%"}, "height": {"value": 220, "unit": "px"}},
-  "media": {"url": "https://…/hero.jpg", "draftUrl": "https://…/hero.jpg", "type": "picture"},
+  "media": {"url": "https://…/hero.jpg", "draft_url": "https://…/hero.jpg", "type": "picture"},
   "media_fit": "center_crop",
   "alt_text": "A runner on a mountain trail at sunrise"
 }
 ```
 
-- `url` and `draftUrl` are the same string, and both are required.
+- `url` and `draft_url` are the same string, and both are required.
 - `type` is `picture` (the default) or `gif`; also `video`, `youtube`, or
   `vimeo` for a video.
 - `media_fit`: `center_crop` fills the box and crops, `center_inside` shows the
@@ -127,7 +127,7 @@ Use `submit_feedback` on the button that ends a survey or form; see
 - Only use URLs you were given or found in the app's media library. An
   invented URL renders as a broken image.
 
-The same `media` object (`url`, `draftUrl`, `type`) goes in a screen's or
+The same `media` object (`url`, `draft_url`, `type`) goes in a screen's or
 container's `background.media` for a full-bleed image behind the content.
 
 ## `linear-container`

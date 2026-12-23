@@ -64,6 +64,7 @@ Errors come back with `status: "error"`, the API's `error_code` and `message`, a
 | 40911 | The API can't read the message's settings | Change it in the dashboard |
 | 40912 | The app's account restricts messages to user groups | Create it in the dashboard |
 | 40913 | The update replaces `delivery` on a message that uses external data feeds | Leave `delivery` out, or change it in the dashboard |
+| 40914 | The app's account restricts messages to user groups | Change it in the dashboard |
 | 41210 | The message changed since `If-Match`'s version | Read it again and retry |
 | 50000 | Unexpected server error | Retry later, or contact Airship support with the `operation_id` |
 

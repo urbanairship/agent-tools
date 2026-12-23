@@ -2,6 +2,20 @@
 
 [All Releases](https://github.com/urbanairship/agent-tools/releases)
 
+## Version 1.3.0 - December 22, 2026
+Minor release that adds pilot tools for Scenes, messages, and in-app automations. Pilot tools are hidden unless you opt in with `AIRSHIP_PILOT_APIS=true`, and need the Content, Messages, and In-App Automations OAuth scopes.
+
+### Changes
+- Added pilot tools to create, get, list, update, and delete Scenes, and the `scene-design` skill.
+- Added pilot tools to create, get, list, update, and validate draft messages, and the `messages` skill.
+- Added pilot tools to pause, resume, and start in-app automations and Scenes by dashboard URL or key, and the `in-app-automations` skill.
+- Added the `AIRSHIP_PILOT_APIS` setting, shown as **Enable Pilot APIs** in the Claude Desktop extension.
+- Added a skill for entering users into a Sequence.
+- Attached the Claude Desktop extension (`airship-mcp.mcpb`) to each GitHub release.
+- Changed the Claude Code install instructions to install directly from this repository, since Anthropic's community marketplace is deprecated.
+- Documented the `create_segment` criteria format.
+- Fixed the server failing to start when OAuth authentication fails with FastMCP 3.4 and later.
+
 ## Version 1.2.0 - June 17, 2026
 Minor release that adds reporting skills and workflow skills for push performance analysis, and improves documentation.
 

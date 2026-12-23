@@ -141,8 +141,8 @@ in a message; see get_skill("messages").
   colored surface on **every screen**: screen backgrounds, container
   backgrounds and borders, every text item, every button (fill, border,
   label), question prompts **and** `responses_design`, NPS `rating.design` and
-  `scale`, input `design` / `input_design`, `dismissButtonColor`, and
-  `indicatorsColor`. Missing one leaves, say, dark text on a now-dark
+  `scale`, input `design` / `input_design`, `dismiss_button_color`, and
+  `indicators_color`. Missing one leaves, say, dark text on a now-dark
   background.
 - A request about one element ("make the button bigger") is about that
   element; don't restyle its neighbors.

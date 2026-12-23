@@ -15,16 +15,16 @@ Airship tools and skills for AI assistants.
 
 Claude Code plugins expose skills as slash commands and also run the MCP server automatically.
 
-### Via the community marketplace (recommended)
-
-The plugin is published in Anthropic's community marketplace:
+### From GitHub (recommended)
 
 ```bash
-claude plugin marketplace add anthropics/claude-plugins-community
-claude plugin install airship-agent-tools@claude-community
+claude plugin marketplace add urbanairship/agent-tools
+claude plugin install airship@airship
 ```
 
-Skills are available as `/airship-agent-tools:<skill-name>`.
+Skills are available as `/airship:<skill-name>`.
+
+If you installed `airship-agent-tools` from Anthropic's community marketplace, which is deprecated, remove it first with `claude plugin uninstall airship-agent-tools@claude-community`.
 
 ### From a local clone
 
@@ -184,7 +184,7 @@ How you update depends on how you installed:
 | Installation method | How to update |
 |---|---|
 | Git clone + MCP config (any client) | `git pull` in the repo directory, then restart your client |
-| Claude Code plugin (marketplace) | Claude Code checks at startup and notifies you — run `/reload-plugins` to apply |
+| Claude Code plugin (marketplace) | Run `claude plugin marketplace update airship`, then `claude plugin update airship@airship`, and restart Claude Code |
 | Claude Desktop extension (`.mcpb`) | Download the latest `.mcpb` from the releases page and reinstall |
 | Skills only | `git pull`, then copy updated skill files into your assistant's skills/rules directory |
 
